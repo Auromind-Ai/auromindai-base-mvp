@@ -54,7 +54,7 @@ export default function AdminDashboard() {
   if (error) {
     return (
       <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-6 max-w-2xl mx-auto mt-12 text-center">
-        <h3 className="text-red-400 font-bold mb-2">Dashboard Error</h3>
+        <h3 className="text-red-400 mb-2">Dashboard Error</h3>
         <p className="text-red-300/80 text-sm">{error}</p>
       </div>
     )
@@ -63,7 +63,7 @@ export default function AdminDashboard() {
   return (
     <div className="animate-in fade-in duration-500">
       <div className="mb-10 flex flex-col items-start gap-1">
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] font-bold tracking-widest uppercase rounded-full mb-3">
+        <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] tracking-widest uppercase rounded-full mb-3">
           <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
           Owner Command Center
         </div>
@@ -89,7 +89,7 @@ export default function AdminDashboard() {
           
           <div className="flex items-center gap-3 mb-6">
             <Building2 className="text-gray-400" size={20} />
-            <h2 className="text-lg font-bold text-white tracking-wide">Recent Workspaces</h2>
+            <h2 className="text-lg text-white tracking-wide">Recent Workspaces</h2>
           </div>
 
           <div className="space-y-1">
@@ -115,7 +115,7 @@ export default function AdminDashboard() {
 
           <div className="flex items-center gap-3 mb-6">
             <Activity className="text-gray-400" size={20} />
-            <h2 className="text-lg font-bold text-white tracking-wide">Live Conversations</h2>
+            <h2 className="text-lg text-white tracking-wide">Live Conversations</h2>
           </div>
 
           <div className="space-y-1">
@@ -149,7 +149,7 @@ function MetricCard({ icon: Icon, label, value, subValue, color }) {
         <Icon className={color} size={48} strokeWidth={1.5} />
       </div>
       <div className="relative z-10 flex flex-col h-full justify-between gap-4">
-        <p className="text-gray-500 text-xs font-bold tracking-wider uppercase">{label}</p>
+        <p className="text-gray-500 text-xs tracking-wider uppercase">{label}</p>
         <div>
           <p className="text-4xl font-extrabold text-white tracking-tight mb-1">{value}</p>
           <p className="text-gray-500 text-xs font-medium">{subValue}</p>
@@ -161,14 +161,14 @@ function MetricCard({ icon: Icon, label, value, subValue, color }) {
 
 function StatusBadge({ active }) {
   if (active) {
-    return <span className="px-2.5 py-1 bg-green-500/10 text-green-400 text-[10px] uppercase font-bold tracking-wider rounded-md border border-green-500/20">Active</span>
+    return <span className="px-2.5 py-1 bg-green-500/10 text-green-400 text-[10px] uppercase tracking-wider rounded-md border border-green-500/20">Active</span>
   }
-  return <span className="px-2.5 py-1 bg-gray-500/10 text-gray-400 text-[10px] uppercase font-bold tracking-wider rounded-md border border-gray-500/20">Inactive</span>
+  return <span className="px-2.5 py-1 bg-gray-500/10 text-gray-400 text-[10px] uppercase tracking-wider rounded-md border border-gray-500/20">Inactive</span>
 }
 
 function ConvBadge({ status }) {
   if (status === "OPEN") {
-    return <span className="px-2.5 py-1 bg-blue-500/10 text-blue-400 text-[10px] uppercase font-bold tracking-wider rounded-md border border-blue-500/20">Open</span>
+    return <span className="px-2.5 py-1 bg-blue-500/10 text-blue-400 text-[10px] uppercase tracking-wider rounded-md border border-blue-500/20">Open</span>
   }
-  return <span className="px-2.5 py-1 bg-gray-800 text-gray-400 text-[10px] uppercase font-bold tracking-wider rounded-md border border-white/5">Closed</span>
+  return <span className="px-2.5 py-1 bg-gray-800 text-gray-400 text-[10px] uppercase tracking-wider rounded-md border border-white/5">Closed</span>
 }

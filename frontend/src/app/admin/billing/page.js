@@ -92,10 +92,10 @@ export default function BillingDashboardPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/5">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white">
+              <h1 className="text-2xl md:text-3xl tracking-tight text-white">
                 Platform Billing Command
               </h1>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                 Live Engine
               </span>
             </div>
@@ -122,7 +122,7 @@ export default function BillingDashboardPage() {
             <div className="flex items-center gap-3">
               <AlertTriangle className="text-amber-400 w-5 h-5 flex-shrink-0 animate-pulse" />
               <div>
-                <span className="font-bold text-white">Attention Required: </span>
+                <span className="text-white">Attention Required: </span>
                 {diag.failed_webhooks > 0 && `${diag.failed_webhooks} unprocessed webhooks. `}
                 {diag.pending_recharges > 0 && `${diag.pending_recharges} pending recharges stuck >1hr.`}
               </div>
@@ -139,7 +139,7 @@ export default function BillingDashboardPage() {
         {/* 1. CFO Financial Overview (Cash Received, Net P&L Revenue, Tax Liability) */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-gray-400">CFO Financial Overview & Tax Control</h2>
+            <h2 className="text-xs uppercase tracking-wider text-gray-400">CFO Financial Overview & Tax Control</h2>
             <span className="text-[11px] text-zinc-500 font-medium">Net Revenue (Excl. GST) | Cash Received (Incl. GST)</span>
           </div>
 
@@ -178,7 +178,7 @@ export default function BillingDashboardPage() {
 
         {/* 2. SaaS Operational Metrics */}
         <div className="space-y-3 pt-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-gray-400">SaaS Operational Metrics</h2>
+          <h2 className="text-xs uppercase tracking-wider text-gray-400">SaaS Operational Metrics</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <KpiCard
@@ -305,7 +305,7 @@ export default function BillingDashboardPage() {
         {/* 3. Gateway Health & Transaction Risk */}
         <div className="bg-[#0c0c0e] border border-white/[0.06] rounded-2xl p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
+            <h2 className="text-base text-white flex items-center gap-2">
               <ShieldCheck className="text-indigo-400" size={18} />
               <span>Payment Gateway Engine Telemetry</span>
             </h2>
@@ -322,7 +322,7 @@ export default function BillingDashboardPage() {
                 <div key={provKey} className="p-4 bg-white/[0.02] border border-white/[0.05] rounded-xl flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-white uppercase">{provKey}</span>
+                      <span className="text-sm text-white uppercase">{provKey}</span>
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                         {successRate}% Success Rate
                       </span>
@@ -333,15 +333,15 @@ export default function BillingDashboardPage() {
                   </div>
                   <div className="flex gap-3 text-xs">
                     <div className="text-center">
-                      <span className="text-emerald-400 font-bold block">{g.success_count}</span>
+                      <span className="text-emerald-400 block">{g.success_count}</span>
                       <span className="text-[10px] text-gray-500">Paid</span>
                     </div>
                     <div className="text-center">
-                      <span className="text-amber-400 font-bold block">{g.pending_count}</span>
+                      <span className="text-amber-400 block">{g.pending_count}</span>
                       <span className="text-[10px] text-gray-500">Pending</span>
                     </div>
                     <div className="text-center">
-                      <span className="text-red-400 font-bold block">{g.failed_count}</span>
+                      <span className="text-red-400 block">{g.failed_count}</span>
                       <span className="text-[10px] text-gray-500">Failed</span>
                     </div>
                   </div>
@@ -355,7 +355,7 @@ export default function BillingDashboardPage() {
         <div className="bg-[#0c0c0e] border border-white/[0.06] rounded-2xl p-6">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <h2 className="text-base text-white flex items-center gap-2">
                 <Layers className="text-indigo-400" size={18} />
                 <span>Recent Platform Payment Stream</span>
               </h2>
@@ -388,9 +388,9 @@ export default function BillingDashboardPage() {
                     <tr key={tx.id} className="hover:bg-white/[0.02] transition">
                       <td className="py-3 px-4 font-semibold text-white">{tx.workspace_name}</td>
                       <td className="py-3 px-4 text-gray-400 text-[11px]">{tx.payment_id}</td>
-                      <td className="py-3 px-4 text-right font-bold text-white">{formatCurrency(tx.amount)}</td>
+                      <td className="py-3 px-4 text-right text-white">{formatCurrency(tx.amount)}</td>
                       <td className="py-3 px-4">
-                        <span className="uppercase text-[10px] font-bold text-gray-400 bg-white/5 px-2 py-0.5 rounded border border-white/10">
+                        <span className="uppercase text-[10px] text-gray-400 bg-white/5 px-2 py-0.5 rounded border border-white/10">
                           {tx.provider || "razorpay"}
                         </span>
                       </td>
@@ -440,7 +440,7 @@ function SectionCard({ title, icon: Icon, children }) {
       <div>
         <div className="flex items-center gap-2 border-b border-white/5 pb-3">
           <Icon size={16} className="text-indigo-400" />
-          <h2 className="text-sm font-bold text-white">{title}</h2>
+          <h2 className="text-sm text-white">{title}</h2>
         </div>
         {children}
       </div>
@@ -453,7 +453,7 @@ function StatRow({ label, value, badge, highlight }) {
     <div className="flex justify-between items-center text-xs">
       <span className={`${highlight ? "text-indigo-300 font-semibold" : "text-gray-400"}`}>{label}</span>
       {badge ? (
-        <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${badge}`}>
+        <span className={`px-2 py-0.5 rounded-md text-[11px] ${badge}`}>
           {value}
         </span>
       ) : (
@@ -467,20 +467,20 @@ function StatusBadge({ status }) {
   const norm = String(status || "PENDING").toUpperCase()
   if (norm === "PAID" || norm === "SUCCESS" || norm === "ACTIVE") {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
         <CheckCircle2 size={10} /> Paid
       </span>
     )
   }
   if (norm === "FAILED") {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/10 text-red-400 border border-red-500/20">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-red-500/10 text-red-400 border border-red-500/20">
         <XCircle size={10} /> Failed
       </span>
     )
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20">
       <Clock size={10} /> Pending
     </span>
   )

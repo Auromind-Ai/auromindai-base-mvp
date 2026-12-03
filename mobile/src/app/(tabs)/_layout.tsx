@@ -17,7 +17,7 @@ import { Fonts } from '@/theme/tokens';
 import { scaleFont, scaleContainer, scaleHeight, isSmallDevice } from '@/theme/responsive';
 import { useAppTheme } from '@/context/theme-context';
 
-const INITIAL_CONTAINER_WIDTH = Dimensions.get('window').width - 32;
+const INITIAL_CONTAINER_WIDTH = Dimensions.get('window').width - scaleContainer(56);
 
 function GlassmorphicTabBar() {
   const router = useRouter();
@@ -52,7 +52,7 @@ function GlassmorphicTabBar() {
   const activeColor = isDark ? '#FFFFFF' : '#8060E8';
   const inactiveColor = isDark ? '#8E8AA0' : '#7C89A8';
 
-  const innerPadding = 6;
+  const innerPadding = scaleContainer(4);
   const usableWidth = Math.max(containerWidth - innerPadding * 2, 0);
   const pillWidth = usableWidth / 2;
 
@@ -144,7 +144,7 @@ function GlassmorphicTabBar() {
           style={styles.tabButton}
         >
           <MessageCircle
-            size={20}
+            size={17}
             color={isInbox ? activeColor : inactiveColor}
             strokeWidth={isInbox ? 2.3 : 2}
           />
@@ -166,7 +166,7 @@ function GlassmorphicTabBar() {
           style={styles.tabButton}
         >
           <Settings
-            size={20}
+            size={17}
             color={isSettings ? activeColor : inactiveColor}
             strokeWidth={isSettings ? 2.3 : 2}
           />
@@ -244,9 +244,9 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   dockWrapper: {
     position: 'absolute',
-    bottom: Platform.OS === 'ios' ? (isSmallDevice ? 12 : 24) : 16,
-    left: scaleContainer(16),
-    right: scaleContainer(16),
+    bottom: Platform.OS === 'ios' ? (isSmallDevice ? 10 : 20) : 14,
+    left: scaleContainer(28),
+    right: scaleContainer(28),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -254,8 +254,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    padding: scaleContainer(6),
-    borderRadius: scaleContainer(36),
+    padding: scaleContainer(4),
+    borderRadius: scaleContainer(28),
     position: 'relative',
   },
   dockDark: {
@@ -280,10 +280,10 @@ const styles = StyleSheet.create({
   },
   animatedPill: {
     position: 'absolute',
-    left: scaleContainer(6),
-    top: scaleContainer(6),
-    bottom: scaleContainer(6),
-    borderRadius: scaleContainer(28),
+    left: scaleContainer(4),
+    top: scaleContainer(4),
+    bottom: scaleContainer(4),
+    borderRadius: scaleContainer(24),
     overflow: 'hidden',
     zIndex: 1,
   },
@@ -321,19 +321,19 @@ const styles = StyleSheet.create({
   },
   tabButton: {
     flex: 1,
-    height: scaleHeight(52),
-    borderRadius: scaleContainer(28),
+    height: scaleHeight(42),
+    borderRadius: scaleContainer(24),
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    paddingVertical: scaleContainer(6),
+    paddingVertical: scaleContainer(4),
     backgroundColor: 'transparent',
     zIndex: 2,
   },
   tabLabel: {
-    fontSize: scaleFont(12),
+    fontSize: scaleFont(10.5),
     fontFamily: Fonts.medium,
-    marginTop: 2,
+    marginTop: 1,
   },
   tabLabelActive: {
     fontFamily: Fonts.semiBold,

@@ -66,7 +66,7 @@ export default function AdminLoginPage() {
 
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
-              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] ml-1">
+              <label className="text-[10px] text-gray-500 uppercase tracking-[0.2em] ml-1">
                 Master Access Key
               </label>
               <div className="relative group">

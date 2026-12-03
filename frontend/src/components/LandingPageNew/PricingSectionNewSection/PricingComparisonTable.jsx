@@ -148,7 +148,7 @@ function ComparisonMatrixCell({ value, capability, planKey }) {
           <div className="w-6 h-6 rounded-full bg-[#25D366] text-white flex items-center justify-center shadow-[0_0_8px_rgba(37,211,102,0.4)]">
             <WhatsAppBrandIcon className="w-3 h-3" />
           </div>
-          <span className="text-[11px] font-mono text-zinc-300">1 (Sandbox)</span>
+          <span className="text-[11px] text-zinc-300">1 (Sandbox)</span>
         </div>
       );
     }
@@ -158,7 +158,7 @@ function ComparisonMatrixCell({ value, capability, planKey }) {
           <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-[#FD1D1D] via-[#E1306C] to-[#833AB4] text-white flex items-center justify-center shadow-[0_0_8px_rgba(225,48,108,0.4)]">
             <InstagramBrandIcon className="w-3 h-3" />
           </div>
-          <span className="text-[11px] font-mono text-purple-300 font-medium">1 (Instagram)</span>
+          <span className="text-[11px] text-purple-300 font-medium">1 (Instagram)</span>
         </div>
       );
     }
@@ -168,7 +168,7 @@ function ComparisonMatrixCell({ value, capability, planKey }) {
           <div className="w-6 h-6 rounded-full bg-[#25D366] text-white flex items-center justify-center shadow-[0_0_8px_rgba(37,211,102,0.4)]">
             <WhatsAppBrandIcon className="w-3 h-3" />
           </div>
-          <span className="text-[11px] font-mono text-zinc-300">1 (WhatsApp)</span>
+          <span className="text-[11px] text-zinc-300">1 (WhatsApp)</span>
         </div>
       );
     }
@@ -183,7 +183,7 @@ function ComparisonMatrixCell({ value, capability, planKey }) {
               <InstagramBrandIcon className="w-3 h-3" />
             </div>
           </div>
-          <span className="text-[11px] font-mono text-zinc-300 font-medium">2 Channels</span>
+          <span className="text-[11px] text-zinc-300 font-medium">2 Channels</span>
         </div>
       );
     }
@@ -201,7 +201,7 @@ function ComparisonMatrixCell({ value, capability, planKey }) {
               <TwilioBrandIcon className="w-3 h-3" />
             </div>
           </div>
-          <span className="text-[11px] font-mono text-purple-200 font-bold">3 Channels</span>
+          <span className="text-[11px] text-purple-200 font-bold">3 Channels</span>
         </div>
       );
     }
@@ -219,7 +219,7 @@ function ComparisonMatrixCell({ value, capability, planKey }) {
               <TwilioBrandIcon className="w-3 h-3" />
             </div>
           </div>
-          <span className="text-[11px] font-mono text-zinc-300 font-medium">All 3 + Custom</span>
+          <span className="text-[11px] text-zinc-300 font-medium">All 3 + Custom</span>
         </div>
       );
     }
@@ -339,7 +339,7 @@ export default function PricingComparisonTable({ billing = 'annual', dbPlans = [
           </div>
 
           {/* Heading: "Compare every capability." */}
-          <h2 className="text-xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight">
+          <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-white tracking-tight leading-tight">
             Compare every{' '}
             <span className="bg-gradient-to-r from-[#F97316] via-[#EC4899] to-[#A855F7] bg-clip-text text-transparent">
               capability.
@@ -500,7 +500,7 @@ export default function PricingComparisonTable({ billing = 'annual', dbPlans = [
                           <div className="flex items-center gap-2 sm:gap-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-purple-300">
                             {renderCategoryIcon(section.icon)}
                             <span className="truncate">{section.category}</span>
-                            <span className="text-[9px] sm:text-[10px] text-zinc-400 font-mono font-normal normal-case px-1.5 sm:px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] shrink-0">
+                            <span className="text-[9px] sm:text-[10px] text-zinc-400 font-normal normal-case px-1.5 sm:px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] shrink-0">
                               {section.rows.length}
                             </span>
                           </div>

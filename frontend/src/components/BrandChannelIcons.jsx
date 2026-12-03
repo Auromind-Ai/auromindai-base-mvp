@@ -82,7 +82,7 @@ export default function BrandChannelRow({ plan }) {
 
       {/* Channel Count & Name matching reference */}
       <div className="text-right shrink-0">
-        <div className="text-[11px] font-mono text-zinc-300 font-semibold tracking-tight">
+        <div className="text-[11px] text-zinc-300 font-semibold tracking-tight">
           {plan.channelsCount}
         </div>
         {plan.channelsName && (

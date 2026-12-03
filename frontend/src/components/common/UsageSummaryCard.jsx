@@ -59,7 +59,7 @@ function UsageRow({ label, value, sub, barClass, widthPct, isLast }) {
           style={{ width: widthPct }}
         />
       </div>
-      {sub && <p className="text-xs text-slate-500 mt-1.5">{sub}</p>}
+      {sub && <p className="text-xs text-white/60 mt-1.5">{sub}</p>}
     </div>
   );
 }
@@ -96,7 +96,7 @@ export default function UsageSummaryCard({ data = DEFAULT_DATA, isStandalone = f
             This month
           </span>
         </div>
-        <p className="text-xs text-slate-500 mb-6">Current billing cycle usage</p>
+        <p className="text-xs text-white/60 mb-6">Current billing cycle usage</p>
 
         <UsageRow
           label="AI Credits Used"

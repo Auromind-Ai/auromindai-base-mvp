@@ -59,7 +59,7 @@ function Toast({ toasts, onClose }) {
           <span>{t.message}</span>
           <button 
             onClick={() => onClose(t.id)} 
-            className="ml-2 text-white/40 hover:text-white transition-colors text-base leading-none font-bold"
+            className="ml-2 text-white/40 hover:text-white transition-colors text-base leading-none"
           >
             ×
           </button>
@@ -73,7 +73,7 @@ function SecretInput({ label, value, onChange, placeholder }) {
   const [visible, setVisible] = useState(false)
   return (
     <div className="space-y-2">
-      <p className="text-[10px] font-bold text-gray-500 uppercase px-2">{label}</p>
+      <p className="text-[10px] text-gray-500 uppercase px-2">{label}</p>
       <div className="relative">
         <input 
           type={visible ? "text" : "password"}
@@ -583,7 +583,7 @@ export default function SettingsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-white/[0.05]">
         <div>
-          <h1 className="text-4xl font-black bg-clip-text text-transparent bg-gradient-to-r from-white to-white/50 tracking-tight mb-2">
+          <h1 className="text-4xl font-semibold bg-clip-text text-transparent bg-gradient-to-r from-white to-white/50 tracking-tight mb-2">
             System Settings
           </h1>
           <p className="text-gray-500 font-medium">Manage platform architecture and global credentials</p>
@@ -591,7 +591,7 @@ export default function SettingsPage() {
         <button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center justify-center gap-2 px-6 py-3 bg-white text-black font-bold rounded-2xl hover:bg-gray-200 transition-all disabled:opacity-50 shadow-[0_0_20px_rgba(255,255,255,0.1)] active:scale-95"
+          className="flex items-center justify-center gap-2 px-6 py-3 bg-white text-black rounded-2xl hover:bg-gray-200 transition-all disabled:opacity-50 shadow-[0_0_20px_rgba(255,255,255,0.1)] active:scale-95"
         >
           {saving ? <RefreshCw className="animate-spin w-4 h-4 text-black" /> : <Save className="w-4 h-4 text-black" />}
           {saving ? "Deploying..." : "Save Changes"}
@@ -624,7 +624,7 @@ export default function SettingsPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all relative overflow-hidden group ${
+                className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm transition-all relative overflow-hidden group ${
                   isActive 
                     ? "text-white bg-white/5 shadow-xl" 
                     : "text-gray-500 hover:text-white hover:bg-white/[0.02]"
@@ -645,7 +645,7 @@ export default function SettingsPage() {
             
             {saving && (
               <div className="absolute inset-0 bg-[#0c0c0c]/60 backdrop-blur-[1px] z-40 flex flex-col items-center justify-center transition-all duration-300">
-                <div className="flex items-center gap-3 px-5 py-3.5 bg-black/85 border border-white/10 rounded-2xl shadow-2xl text-sm font-bold text-gray-200">
+                <div className="flex items-center gap-3 px-5 py-3.5 bg-black/85 border border-white/10 rounded-2xl shadow-2xl text-sm text-gray-200">
                   <RefreshCw className="animate-spin w-4 h-4 text-indigo-500" />
                   Saving and synchronizing...
                 </div>
@@ -661,13 +661,13 @@ export default function SettingsPage() {
                       <Globe className="text-indigo-500 w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">Branding Configuration</h3>
+                      <h3 className="text-lg">Branding Configuration</h3>
                       <p className="text-xs text-gray-500">Customize platform title and logo</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                       <p className="text-xs font-bold text-gray-500 uppercase px-2">Application Name</p>
+                       <p className="text-xs text-gray-500 uppercase px-2">Application Name</p>
                        <input 
                         type="text"
                         value={settings.app_name || ""}
@@ -677,7 +677,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                       <p className="text-xs font-bold text-gray-500 uppercase px-2">Logo URL / Image Source</p>
+                       <p className="text-xs text-gray-500 uppercase px-2">Logo URL / Image Source</p>
                        <input 
                         type="text"
                         value={settings.app_logo_url || ""}
@@ -695,14 +695,14 @@ export default function SettingsPage() {
                       <Bell className="text-orange-500 w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">Platform Announcements</h3>
+                      <h3 className="text-lg">Platform Announcements</h3>
                       <p className="text-xs text-gray-500">Global banner visibility</p>
                     </div>
                   </div>
                   <div className="grid gap-6">
                     <div className="flex items-center justify-between p-4 bg-white/[0.02] border border-white/[0.05] rounded-2xl hover:bg-white/[0.04] transition-all">
                       <div>
-                        <p className="text-sm font-bold">Display Banner</p>
+                        <p className="text-sm">Display Banner</p>
                         <p className="text-xs text-gray-500">Toggle public announcement visibility</p>
                       </div>
                       <input 
@@ -713,7 +713,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                       <p className="text-xs font-bold text-gray-500 uppercase px-2">Message Content</p>
+                       <p className="text-xs text-gray-500 uppercase px-2">Message Content</p>
                        <input 
                         type="text"
                         value={settings.announcement_message || ""}
@@ -737,7 +737,7 @@ export default function SettingsPage() {
                         <Cpu className="text-indigo-500 w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="text-lg font-bold">AI Providers</h3>
+                        <h3 className="text-lg">AI Providers</h3>
                         <p className="text-xs text-gray-500">Manage provider credentials used by the AI platform.</p>
                       </div>
                     </div>
@@ -752,7 +752,7 @@ export default function SettingsPage() {
                           <div className="flex items-start justify-between mb-4">
                             <div className="flex items-center gap-3">
                               <div className={`w-8 h-8 rounded-lg ${provider.color} opacity-20`} />
-                              <h4 className="font-bold">{provider.name}</h4>
+                              <h4 className="">{provider.name}</h4>
                             </div>
                             {isConfigured ? (
                               <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded-full uppercase tracking-tighter">CONFIGURED</span>
@@ -790,14 +790,14 @@ export default function SettingsPage() {
                         <CreditCard className="text-emerald-500 w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="text-lg font-bold text-white">Monetization & Plan Catalog</h3>
+                        <h3 className="text-lg text-white">Monetization & Plan Catalog</h3>
                         <p className="text-xs text-gray-400">Single Source of Truth for Plan Names, Monthly (₹) & Yearly (₹) Pricing, and Marketing Content</p>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setIsAddPlanModalOpen(true)}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold shadow-lg shadow-indigo-500/20 transition-all cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs shadow-lg shadow-indigo-500/20 transition-all cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       + Add New Plan
@@ -810,7 +810,7 @@ export default function SettingsPage() {
                       <div className="w-full max-w-lg bg-[#0d0d12] border border-white/10 rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-200">
                         <div className="flex items-center justify-between border-b border-white/10 pb-4">
                           <div>
-                            <h4 className="text-base font-bold text-white">Create New Plan</h4>
+                            <h4 className="text-base text-white">Create New Plan</h4>
                             <p className="text-xs text-gray-400">Automatically provisions safe default resource entitlements.</p>
                           </div>
                           <button
@@ -825,7 +825,7 @@ export default function SettingsPage() {
                         <form onSubmit={handleCreatePlan} className="space-y-4">
                           <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-1.5">
-                              <label className="text-[11px] font-bold text-gray-400 uppercase">Plan Key (ID) *</label>
+                              <label className="text-[11px] text-gray-400 uppercase">Plan Key (ID) *</label>
                               <input
                                 type="text"
                                 placeholder="e.g. growth"
@@ -836,7 +836,7 @@ export default function SettingsPage() {
                               />
                             </div>
                             <div className="space-y-1.5">
-                              <label className="text-[11px] font-bold text-gray-400 uppercase">Display Name *</label>
+                              <label className="text-[11px] text-gray-400 uppercase">Display Name *</label>
                               <input
                                 type="text"
                                 placeholder="e.g. Growth"
@@ -850,7 +850,7 @@ export default function SettingsPage() {
 
                           <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-1.5">
-                              <label className="text-[11px] font-bold text-gray-400 uppercase">Monthly Price (₹) *</label>
+                              <label className="text-[11px] text-gray-400 uppercase">Monthly Price (₹) *</label>
                               <div className="relative">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs">₹</span>
                                 <input
@@ -859,12 +859,12 @@ export default function SettingsPage() {
                                   required
                                   value={newPlanForm.monthly_price}
                                   onChange={(e) => setNewPlanForm(prev => ({ ...prev, monthly_price: Number(e.target.value) }))}
-                                  className="w-full bg-black/60 border border-white/10 rounded-xl pl-7 pr-3 py-2 text-xs text-white focus:border-indigo-500 outline-none font-bold"
+                                  className="w-full bg-black/60 border border-white/10 rounded-xl pl-7 pr-3 py-2 text-xs text-white focus:border-indigo-500 outline-none"
                                 />
                               </div>
                             </div>
                             <div className="space-y-1.5">
-                              <label className="text-[11px] font-bold text-gray-400 uppercase">Yearly Price (₹) *</label>
+                              <label className="text-[11px] text-gray-400 uppercase">Yearly Price (₹) *</label>
                               <div className="relative">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs">₹</span>
                                 <input
@@ -873,14 +873,14 @@ export default function SettingsPage() {
                                   required
                                   value={newPlanForm.yearly_price}
                                   onChange={(e) => setNewPlanForm(prev => ({ ...prev, yearly_price: Number(e.target.value) }))}
-                                  className="w-full bg-black/60 border border-white/10 rounded-xl pl-7 pr-3 py-2 text-xs text-white focus:border-indigo-500 outline-none font-bold"
+                                  className="w-full bg-black/60 border border-white/10 rounded-xl pl-7 pr-3 py-2 text-xs text-white focus:border-indigo-500 outline-none"
                                 />
                               </div>
                             </div>
                           </div>
 
                           <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-gray-400 uppercase">Tagline / Description</label>
+                            <label className="text-[11px] text-gray-400 uppercase">Tagline / Description</label>
                             <input
                               type="text"
                               placeholder="e.g. For rapidly scaling outbound teams"
@@ -902,7 +902,7 @@ export default function SettingsPage() {
                               <label htmlFor="is_featured" className="text-xs text-gray-300 font-semibold cursor-pointer">Featured / Popular</label>
                             </div>
                             <div className="space-y-1">
-                              <label className="text-[10px] font-bold text-gray-400 uppercase">Display Order</label>
+                              <label className="text-[10px] text-gray-400 uppercase">Display Order</label>
                               <input
                                 type="number"
                                 value={newPlanForm.display_order}
@@ -922,7 +922,7 @@ export default function SettingsPage() {
                             </button>
                             <button
                               type="submit"
-                              className="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30"
+                              className="px-5 py-2 rounded-xl text-xs bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30"
                             >
                               Save & Create Plan
                             </button>
@@ -938,7 +938,7 @@ export default function SettingsPage() {
                       <div className="bg-[#0A0A0A] border border-red-500/30 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
                         <div className="flex items-center gap-3 text-red-400">
                           <Trash2 className="w-6 h-6" />
-                          <h3 className="text-lg font-bold">Delete Plan</h3>
+                          <h3 className="text-lg">Delete Plan</h3>
                         </div>
                         <p className="text-sm text-gray-300">
                           Are you sure you want to delete plan <strong className="text-white">"{planToDelete.display_name || planToDelete.name}"</strong>? 
@@ -962,7 +962,7 @@ export default function SettingsPage() {
                             type="button"
                             onClick={handleDeletePlan}
                             disabled={deletingPlan}
-                            className="px-5 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/30 disabled:opacity-50"
+                            className="px-5 py-2 rounded-xl text-xs bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/30 disabled:opacity-50"
                           >
                             {deletingPlan ? "Deleting..." : "Delete Plan"}
                           </button>
@@ -1002,19 +1002,19 @@ export default function SettingsPage() {
                                 {planKey}
                               </span>
                               {plan.is_featured && (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
                                   ★ Featured
                                 </span>
                               )}
                             </div>
                             <div className="flex items-center gap-3 text-xs text-gray-400">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-[10px] font-bold uppercase">Order:</span>
+                                <span className="text-[10px] uppercase">Order:</span>
                                 <input
                                   type="number"
                                   value={plan.display_order ?? 0}
                                   onChange={(e) => handleUpdatePlan(plan.id, "display_order", Number(e.target.value))}
-                                  className="w-12 bg-black/60 border border-white/10 rounded-lg px-1.5 py-0.5 text-center text-xs text-white font-bold"
+                                  className="w-12 bg-black/60 border border-white/10 rounded-lg px-1.5 py-0.5 text-center text-xs text-white"
                                 />
                               </div>
                               {plan.id && (
@@ -1036,7 +1036,7 @@ export default function SettingsPage() {
                           {/* Name & Tagline */}
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                             <div className="space-y-1">
-                              <label className="text-[10px] font-bold text-gray-400 uppercase">Display Name</label>
+                              <label className="text-[10px] text-gray-400 uppercase">Display Name</label>
                               <input
                                 type="text"
                                 value={dispName}
@@ -1048,7 +1048,7 @@ export default function SettingsPage() {
                               />
                             </div>
                             <div className="space-y-1">
-                              <label className="text-[10px] font-bold text-gray-400 uppercase">Tagline / Description</label>
+                              <label className="text-[10px] text-gray-400 uppercase">Tagline / Description</label>
                               <input
                                 type="text"
                                 value={desc}
@@ -1065,11 +1065,11 @@ export default function SettingsPage() {
                           <div className="grid grid-cols-2 gap-4 p-4 rounded-2xl bg-black/40 border border-white/5">
                             <div className="space-y-1">
                               <div className="flex items-center justify-between">
-                                <label className="text-[10px] font-bold text-gray-400 uppercase">Monthly Price</label>
+                                <label className="text-[10px] text-gray-400 uppercase">Monthly Price</label>
                                 <span className="text-[9px] text-gray-500">/month</span>
                               </div>
                               <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs font-bold">₹</span>
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs ">₹</span>
                                 <input
                                   type="number"
                                   value={monthlyVal}
@@ -1078,18 +1078,18 @@ export default function SettingsPage() {
                                     handleUpdatePlan(plan.id, "monthly_price", val);
                                     handleInputChange(`${planKey}_plan_price`, val);
                                   }}
-                                  className="w-full bg-[#080808] border border-white/10 rounded-xl pl-7 pr-3 py-2 text-sm text-white focus:border-indigo-500 outline-none font-bold"
+                                  className="w-full bg-[#080808] border border-white/10 rounded-xl pl-7 pr-3 py-2 text-sm text-white focus:border-indigo-500 outline-none"
                                 />
                               </div>
                             </div>
 
                             <div className="space-y-1">
                               <div className="flex items-center justify-between">
-                                <label className="text-[10px] font-bold text-gray-400 uppercase">Yearly Price</label>
+                                <label className="text-[10px] text-gray-400 uppercase">Yearly Price</label>
                                 <span className="text-[9px] text-gray-500">/year</span>
                               </div>
                               <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs font-bold">₹</span>
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs">₹</span>
                                 <input
                                   type="number"
                                   value={yearlyVal}
@@ -1098,7 +1098,7 @@ export default function SettingsPage() {
                                     handleUpdatePlan(plan.id, "yearly_price", val);
                                     handleInputChange(`${planKey}_yearly_plan_price`, val);
                                   }}
-                                  className="w-full bg-[#080808] border border-white/10 rounded-xl pl-7 pr-3 py-2 text-sm text-white focus:border-indigo-500 outline-none font-bold"
+                                  className="w-full bg-[#080808] border border-white/10 rounded-xl pl-7 pr-3 py-2 text-sm text-white focus:border-indigo-500 outline-none"
                                 />
                               </div>
                             </div>
@@ -1107,7 +1107,7 @@ export default function SettingsPage() {
                           {/* Features List */}
                           <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                              <label className="text-[10px] font-bold text-gray-400 uppercase">Marketing Features List</label>
+                              <label className="text-[10px] text-gray-400 uppercase">Marketing Features List</label>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1115,7 +1115,7 @@ export default function SettingsPage() {
                                   handleUpdatePlan(plan.id, "features", updated);
                                   handleInputChange(`${planKey}_plan_features`, updated);
                                 }}
-                                className="text-[10px] font-bold text-indigo-400 hover:text-indigo-300"
+                                className="text-[10px] text-indigo-400 hover:text-indigo-300"
                               >
                                 + Add Feature
                               </button>
@@ -1165,7 +1165,7 @@ export default function SettingsPage() {
                       <Shield className="w-5 h-5" />
                     </div>
                     <div>
-                      <h4 className="text-sm font-bold text-white">Plan Entitlements & Quota Management</h4>
+                      <h4 className="text-sm text-white">Plan Entitlements & Quota Management</h4>
                       <p className="text-xs text-gray-400">
                         Monthly AI Credits, WhatsApp WCC Allowances, and Reset Policies (EXPIRE / ROLLOVER) are managed under Billing Operations as the single authoritative source of truth.
                       </p>
@@ -1191,7 +1191,7 @@ export default function SettingsPage() {
                       <Layers className="text-indigo-500 w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">Payment Gateways</h3>
+                      <h3 className="text-lg">Payment Gateways</h3>
                       <p className="text-xs text-gray-500">Configure global transaction providers</p>
                     </div>
                   </div>
@@ -1201,11 +1201,11 @@ export default function SettingsPage() {
                     <div className="p-6 rounded-3xl bg-white/[0.01] border border-white/[0.05] space-y-4">
                       <div className="flex items-center gap-3 mb-2">
                         <div className="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center text-[10px] font-black italic">RP</div>
-                        <h4 className="font-bold">Razorpay (India)</h4>
+                        <h4 className="font-medium">Razorpay (India)</h4>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Key ID</p>
+                          <p className="text-[10px] text-gray-500 uppercase px-2">Key ID</p>
                           <input
                             type="text"
                             value={settings.razorpay_key || ""}
@@ -1227,7 +1227,7 @@ export default function SettingsPage() {
                           placeholder="••••••••••••••••"
                         />
                         <div className="space-y-2">
-                          <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Pro Plan ID</p>
+                          <p className="text-[10px] text-gray-500 uppercase px-2">Pro Plan ID</p>
                           <input
                             type="text"
                             value={settings.razorpay_pro_plan_id || ""}
@@ -1237,7 +1237,7 @@ export default function SettingsPage() {
                           />
                         </div>
                         <div className="space-y-2">
-                          <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Enterprise Plan ID</p>
+                          <p className="text-[10px] text-gray-500 uppercase px-2">Enterprise Plan ID</p>
                           <input
                             type="text"
                             value={settings.razorpay_enterprise_plan_id || ""}
@@ -1253,11 +1253,11 @@ export default function SettingsPage() {
                     <div className="p-6 rounded-3xl bg-white/[0.01] border border-white/[0.05] space-y-4">
                       <div className="flex items-center gap-3 mb-2">
                         <div className="w-8 h-8 rounded-lg bg-green-500 flex items-center justify-center text-[10px] font-black italic">PU</div>
-                        <h4 className="font-bold">PayU (India)</h4>
+                        <h4 className="font-medium">PayU (India)</h4>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Merchant Key</p>
+                          <p className="text-[10px] text-gray-500 uppercase px-2">Merchant Key</p>
                           <input
                             type="text"
                             value={settings.payu_merchant_key || ""}
@@ -1279,7 +1279,7 @@ export default function SettingsPage() {
                           placeholder="••••••••••••••••"
                         />
                         <div className="space-y-2">
-                          <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Pro Plan ID</p>
+                          <p className="text-[10px] text-gray-500 uppercase px-2">Pro Plan ID</p>
                           <input
                             type="text"
                             value={settings.payu_pro_plan_id || ""}
@@ -1289,7 +1289,7 @@ export default function SettingsPage() {
                           />
                         </div>
                         <div className="space-y-2">
-                          <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Enterprise Plan ID</p>
+                          <p className="text-[10px] text-gray-500 uppercase px-2">Enterprise Plan ID</p>
                           <input
                             type="text"
                             value={settings.payu_enterprise_plan_id || ""}
@@ -1314,13 +1314,13 @@ export default function SettingsPage() {
                       <FileText className="text-emerald-500 w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">Billing Support & Contact</h3>
+                      <h3 className="text-lg">Billing Support & Contact</h3>
                       <p className="text-xs text-gray-500">Configure support details displayed on PDF invoices</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Support Email</p>
+                      <p className="text-[10px] text-gray-500 uppercase px-2">Support Email</p>
                       <input 
                         type="email"
                         value={settings.invoice_support_email || ""}
@@ -1330,7 +1330,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Website URL</p>
+                      <p className="text-[10px] text-gray-500 uppercase px-2">Website URL</p>
                       <input 
                         type="text"
                         value={settings.invoice_support_url || ""}
@@ -1349,14 +1349,14 @@ export default function SettingsPage() {
                       <Sparkles className="text-indigo-500 w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">Invoice QR Code Settings</h3>
+                      <h3 className="text-lg">Invoice QR Code Settings</h3>
                       <p className="text-xs text-gray-500">Configure scan action and subtitle caption for generated invoices</p>
                     </div>
                   </div>
 
                   <div className="space-y-6">
                     <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase px-2">QR Code Action</p>
+                      <p className="text-[10px] text-gray-500 uppercase px-2">QR Code Action</p>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         {[
                           { id: "view_invoice_online", label: "View Invoice Online", recommended: true, desc: "Scans directly to actual online invoice" },
@@ -1376,7 +1376,7 @@ export default function SettingsPage() {
                               }`}
                             >
                               <div className="flex items-center justify-between mb-1">
-                                <span className="text-xs font-bold">{act.label}</span>
+                                <span className="text-xs">{act.label}</span>
                                 {act.recommended && (
                                   <span className="text-[9px] font-black bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full">
                                     RECOMMENDED
@@ -1392,7 +1392,7 @@ export default function SettingsPage() {
 
                     {settings.invoice_qr_action === "custom_url" && (
                       <div className="space-y-2 animate-in fade-in duration-300">
-                        <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Custom Destination URL</p>
+                        <p className="text-[10px] text-gray-500 uppercase px-2">Custom Destination URL</p>
                         <input 
                           type="text"
                           value={settings.invoice_qr_custom_url || ""}
@@ -1404,7 +1404,7 @@ export default function SettingsPage() {
                     )}
 
                     <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase px-2">QR Subtitle Caption</p>
+                      <p className="text-[10px] text-gray-500 uppercase px-2">QR Subtitle Caption</p>
                       <input 
                         type="text"
                         value={settings.invoice_qr_caption || ""}
@@ -1423,7 +1423,7 @@ export default function SettingsPage() {
                       <Shield className="w-5 h-5" />
                     </div>
                     <div>
-                      <h4 className="text-sm font-bold text-white">Corporate GST & Legal Supplier Profile</h4>
+                      <h4 className="text-sm text-white">Corporate GST & Legal Supplier Profile</h4>
                       <p className="text-xs text-gray-400">
                         Supplier Name, Supplier GSTIN, Registered Address, Place of Supply, and GST Rate % are managed under Billing Operations as the single authoritative source of truth.
                       </p>
@@ -1449,13 +1449,13 @@ export default function SettingsPage() {
                       <Mail className="text-orange-500 w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">Email (SMTP) Integration</h3>
-                      <p className="text-xs text-gray-500">Configure outbound email delivery</p>
+                      <h3 className="text-lg">Email (SMTP) Integration</h3>
+                      <p className="text-xs text-white/60">Configure outbound email delivery</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                       <p className="text-[10px] font-bold text-gray-500 uppercase px-2">SMTP Host</p>
+                       <p className="text-[10px] text-gray-500 uppercase px-2">SMTP Host</p>
                        <input 
                         type="text"
                         value={settings.smtp_host || ""}
@@ -1465,7 +1465,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                       <p className="text-[10px] font-bold text-gray-500 uppercase px-2">SMTP Port</p>
+                       <p className="text-[10px] text-gray-500 uppercase px-2">SMTP Port</p>
                        <input 
                         type="text"
                         value={settings.smtp_port || ""}
@@ -1475,7 +1475,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                       <p className="text-[10px] font-bold text-gray-500 uppercase px-2">SMTP Username</p>
+                       <p className="text-[10px] text-gray-500 uppercase px-2">SMTP Username</p>
                        <input 
                         type="text"
                         value={settings.smtp_user || ""}
@@ -1517,8 +1517,8 @@ export default function SettingsPage() {
                       <Chrome className="text-blue-500 w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">Google OAuth</h3>
-                      <p className="text-xs text-gray-500">Configure single sign-on and integration permissions</p>
+                      <h3 className="text-lg font-semibold">Google OAuth</h3>
+                      <p className="text-xs text-white/60">Configure single sign-on and integration permissions</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1539,7 +1539,7 @@ export default function SettingsPage() {
                       placeholder="••••••••••••••••"
                     />
                     <div className="space-y-2">
-                       <p className="text-[10px] font-bold text-gray-500 uppercase px-2">OAuth Redirect URI</p>
+                       <p className="text-[10px] text-gray-500 uppercase px-2">OAuth Redirect URI</p>
                        <input 
                         type="text"
                         value={settings.oauth_redirect_uri || ""}
@@ -1549,7 +1549,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                       <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Google Integration Redirect URI</p>
+                       <p className="text-[10px] text-gray-500 uppercase px-2">Google Integration Redirect URI</p>
                        <input 
                         type="text"
                         value={settings.google_integration_redirect_uri || ""}
@@ -1585,13 +1585,13 @@ export default function SettingsPage() {
                       <Facebook className="text-pink-500 w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">Meta & Instagram</h3>
-                      <p className="text-xs text-gray-500">Configure Webhooks and Messenger integrations</p>
+                      <h3 className="text-lg">Meta & Instagram</h3>
+                      <p className="text-xs text-white/60">Configure Webhooks and Messenger integrations</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                       <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Meta Verify Token</p>
+                       <p className="text-[10px] text-gray-500 uppercase px-2">Meta Verify Token</p>
                        <input 
                         type="text"
                         value={settings.meta_verify_token || ""}
@@ -1601,7 +1601,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                       <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Meta App ID</p>
+                       <p className="text-[10px] text-gray-500 uppercase px-2">Meta App ID</p>
                        <input 
                         type="text"
                         value={settings.meta_app_id || ""}
@@ -1623,7 +1623,7 @@ export default function SettingsPage() {
                       placeholder="••••••••••••••••"
                     />
                     <div className="space-y-2">
-                       <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Meta Redirect URI</p>
+                       <p className="text-[10px] text-gray-500 uppercase px-2">Meta Redirect URI</p>
                        <input
                         type="text"
                         value={settings.meta_redirect_uri || ""}
@@ -1633,7 +1633,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                       <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Instagram App ID</p>
+                       <p className="text-[10px] text-gray-500 uppercase px-2">Instagram App ID</p>
                        <input 
                         type="text"
                         value={settings.ig_app_id || ""}
@@ -1649,7 +1649,7 @@ export default function SettingsPage() {
                       placeholder="••••••••••••••••"
                     />
                     <div className="space-y-2">
-                       <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Instagram Redirect URI</p>
+                       <p className="text-[10px] text-gray-500 uppercase px-2">Instagram Redirect URI</p>
                        <input
                         type="text"
                         value={settings.ig_redirect_uri || ""}
@@ -1685,13 +1685,13 @@ export default function SettingsPage() {
                       <Phone className="text-red-500 w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">Twilio (SMS / Voice)</h3>
-                      <p className="text-xs text-gray-500">WhatsApp & SMS delivery configuration</p>
+                      <h3 className="text-lg">Twilio (SMS / Voice)</h3>
+                      <p className="text-xs text-white/60">WhatsApp & SMS delivery configuration</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Account SID</p>
+                      <p className="text-[10px] text-gray-500 uppercase px-2">Account SID</p>
                       <input
                         type="text"
                         value={settings.twilio_account_sid || ""}
@@ -1707,7 +1707,7 @@ export default function SettingsPage() {
                       placeholder="••••••••••••••••"
                     />
                     <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Phone Number</p>
+                      <p className="text-[10px] text-gray-500 uppercase px-2">Phone Number</p>
                       <input
                         type="text"
                         value={settings.twilio_phone_number || ""}
@@ -1717,7 +1717,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Status Callback URL</p>
+                      <p className="text-[10px] text-gray-500 uppercase px-2">Status Callback URL</p>
                       <input
                         type="text"
                         value={settings.twilio_status_callback_url || ""}
@@ -1736,13 +1736,13 @@ export default function SettingsPage() {
                       <HardDrive className="text-emerald-500 w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">Storage Configuration</h3>
-                      <p className="text-xs text-gray-500">Manage global object storage for file uploads</p>
+                      <h3 className="text-lg">Storage Configuration</h3>
+                      <p className="text-xs text-white/60">Manage global object storage for file uploads</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2 md:col-span-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Storage Provider</p>
+                      <p className="text-[10px] text-gray-500 uppercase px-2">Storage Provider</p>
                       <div className="relative">
                         <select
                           value={settings.storage_provider || "SUPABASE"}
@@ -1765,7 +1765,7 @@ export default function SettingsPage() {
                     {(settings.storage_provider === "SUPABASE" || !settings.storage_provider) && (
                       <>
                         <div className="space-y-2 md:col-span-2">
-                           <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Supabase URL</p>
+                           <p className="text-[10px] text-gray-500 uppercase px-2">Supabase URL</p>
                            <input
                             type="text"
                             value={settings.supabase_url || ""}
@@ -1791,7 +1791,7 @@ export default function SettingsPage() {
                           />
                         </div>
                         <div className="space-y-2 md:col-span-2">
-                           <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Supabase Bucket</p>
+                           <p className="text-[10px] text-gray-500 uppercase px-2">Supabase Bucket</p>
                            <input
                             type="text"
                             value={settings.supabase_bucket || ""}
@@ -1807,7 +1807,7 @@ export default function SettingsPage() {
                     {settings.storage_provider === "S3" && (
                       <>
                         <div className="space-y-2">
-                           <p className="text-[10px] font-bold text-gray-500 uppercase px-2">AWS Access Key ID</p>
+                           <p className="text-[10px] text-gray-500 uppercase px-2">AWS Access Key ID</p>
                            <input 
                             type="text"
                             value={settings.aws_access_key_id || ""}
@@ -1823,7 +1823,7 @@ export default function SettingsPage() {
                           placeholder="••••••••••••••••"
                         />
                         <div className="space-y-2">
-                           <p className="text-[10px] font-bold text-gray-500 uppercase px-2">AWS Region</p>
+                           <p className="text-[10px] text-gray-500 uppercase px-2">AWS Region</p>
                            <input 
                             type="text"
                             value={settings.aws_region || ""}
@@ -1833,7 +1833,7 @@ export default function SettingsPage() {
                           />
                         </div>
                         <div className="space-y-2">
-                           <p className="text-[10px] font-bold text-gray-500 uppercase px-2">AWS Bucket</p>
+                           <p className="text-[10px] text-gray-500 uppercase px-2">AWS Bucket</p>
                            <input 
                             type="text"
                             value={settings.aws_s3_bucket || ""}
@@ -1843,7 +1843,7 @@ export default function SettingsPage() {
                           />
                         </div>
                         <div className="space-y-2">
-                           <p className="text-[10px] font-bold text-gray-500 uppercase px-2">AWS Endpoint URL</p>
+                           <p className="text-[10px] text-gray-500 uppercase px-2">AWS Endpoint URL</p>
                            <input 
                             type="text"
                             value={settings.aws_s3_endpoint_url || ""}
@@ -1853,7 +1853,7 @@ export default function SettingsPage() {
                           />
                         </div>
                         <div className="space-y-2">
-                           <p className="text-[10px] font-bold text-gray-500 uppercase px-2">AWS Public Base URL</p>
+                           <p className="text-[10px] text-gray-500 uppercase px-2">AWS Public Base URL</p>
                            <input 
                             type="text"
                             value={settings.aws_s3_public_base_url || ""}
@@ -1891,8 +1891,8 @@ export default function SettingsPage() {
                       <Sparkles className="text-yellow-500 w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">AI / Model Configuration</h3>
-                      <p className="text-xs text-gray-500">Configure global model platform tokens</p>
+                      <h3 className="text-lg font-semibold">AI / Model Configuration</h3>
+                      <p className="text-xs text-white/60">Configure global model platform tokens</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1903,7 +1903,7 @@ export default function SettingsPage() {
                       placeholder="hf_xxxxxxxxxxxxxxxxxxxx"
                     />
                     <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase px-2">HF Home / Cache Dir</p>
+                      <p className="text-[10px] text-gray-500 uppercase px-2">HF Home / Cache Dir</p>
                       <input
                         type="text"
                         value={settings.hf_home || ""}
@@ -1913,7 +1913,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase px-2">Transformers Cache Dir</p>
+                      <p className="text-[10px] text-gray-500 uppercase px-2">Transformers Cache Dir</p>
                       <input
                         type="text"
                         value={settings.transformers_cache || ""}
@@ -1938,7 +1938,7 @@ export default function SettingsPage() {
                       <Zap className="text-yellow-500 w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">Capability Toggles</h3>
+                      <h3 className="text-lg ">Capability Toggles</h3>
                       <p className="text-xs text-gray-500">Enable/disable core modules</p>
                     </div>
                   </div>
@@ -1949,8 +1949,8 @@ export default function SettingsPage() {
                     ].map(feat => (
                       <div key={feat.key} className="flex items-center justify-between p-4 bg-white/[0.02] border border-white/[0.05] rounded-2xl hover:bg-white/[0.04] transition-all">
                         <div>
-                          <p className="text-sm font-bold">{feat.label}</p>
-                          <p className="text-[10px] text-gray-500 uppercase font-bold mt-1 tracking-tight">{feat.desc}</p>
+                          <p className="text-sm ">{feat.label}</p>
+                          <p className="text-[10px] text-gray-500 uppercase mt-1 tracking-tight">{feat.desc}</p>
                         </div>
                         <input 
                           type="checkbox"
@@ -1974,13 +1974,13 @@ export default function SettingsPage() {
                       <Info className="text-purple-500 w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold">About Section Details</h3>
+                      <h3 className="text-lg">About Section Details</h3>
                       <p className="text-xs text-gray-500">Manage user-facing platform details</p>
                     </div>
                   </div>
                   <div className="grid gap-6 md:grid-cols-2">
                     <div>
-                      <label className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 block">Platform Version</label>
+                      <label className="text-xs text-gray-400 uppercase tracking-widest mb-2 block">Platform Version</label>
                       <input 
                         type="text"
                         value={settings.platform_version || ""}
@@ -1989,7 +1989,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 block">Release Date</label>
+                      <label className="text-xs text-gray-400 uppercase tracking-widest mb-2 block">Release Date</label>
                       <input 
                         type="text"
                         value={settings.release_date || ""}
@@ -1998,7 +1998,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 block">Copyright</label>
+                      <label className="text-xs text-gray-400 uppercase tracking-widest mb-2 block">Copyright</label>
                       <input 
                         type="text"
                         value={settings.copyright || ""}
@@ -2007,7 +2007,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 block">Last Updated</label>
+                      <label className="text-xs text-gray-400 uppercase tracking-widest mb-2 block">Last Updated</label>
                       <input 
                         type="text"
                         value={settings.last_updated || ""}

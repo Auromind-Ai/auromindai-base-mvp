@@ -116,7 +116,7 @@ export default function ApiKeysPage() {
       {/* Header */}
       <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-6 px-2">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[10px] font-bold tracking-widest uppercase rounded-full mb-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[10px] tracking-widest uppercase rounded-full mb-3">
             <Shield size={12} />
             Secure Configuration
           </div>
@@ -131,7 +131,7 @@ export default function ApiKeysPage() {
         <button
           onClick={saveSettings}
           disabled={saving}
-          className="bg-white text-black hover:bg-gray-200 px-6 py-3 rounded-2xl font-bold flex items-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50 whitespace-nowrap shadow-xl shadow-white/5"
+          className="bg-white text-black hover:bg-gray-200 px-6 py-3 rounded-2xl flex items-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50 whitespace-nowrap shadow-xl shadow-white/5"
         >
           {saving ? <Loader2 className="animate-spin" size={20} /> : <Save size={20} />}
           {saving ? "SAVING..." : "SAVE CONFIGURATION"}
@@ -173,7 +173,7 @@ export default function ApiKeysPage() {
                   <Icon size={20} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-white tracking-wide">{section.title}</h2>
+                  <h2 className="text-lg text-white tracking-wide">{section.title}</h2>
                   <p className="text-gray-500 text-xs">{section.description}</p>
                 </div>
               </div>
@@ -181,7 +181,7 @@ export default function ApiKeysPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {section.keys.map((k) => (
                   <div key={k.id} className="bg-[#0a0a0a] border border-white/5 p-5 rounded-3xl hover:border-white/10 transition-colors">
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3 block ml-1">
+                    <label className="text-[10px] text-gray-500 uppercase tracking-widest mb-3 block ml-1">
                       {k.label}
                     </label>
                     <div className="relative group/input">

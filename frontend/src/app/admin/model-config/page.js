@@ -322,7 +322,7 @@ export default function ModelConfigAdmin() {
             
             {/* Sidebar list of AI Features */}
             <aside className="lg:col-span-1 space-y-2.5">
-              <p className="text-[10px] uppercase font-bold tracking-widest text-slate-500 px-3">Product Features</p>
+              <p className="text-[10px] uppercase tracking-widest text-slate-500 px-3">Product Features</p>
               <div className="space-y-1">
                 {FEATURES.map((feature) => {
                   const Icon = feature.icon;
@@ -355,7 +355,7 @@ export default function ModelConfigAdmin() {
                 {/* Feature Header */}
                 <div className="flex flex-col gap-4 border-b border-slate-800 pb-5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h2 className="text-lg font-bold text-white">{activeFeature.label}</h2>
+                    <h2 className="text-lg text-white">{activeFeature.label}</h2>
                     <p className="text-xs text-slate-400 mt-1">Configure model parameters and execution targets.</p>
                   </div>
                   
@@ -366,7 +366,7 @@ export default function ModelConfigAdmin() {
                         <button
                           key={mode}
                           onClick={() => setActiveMode(mode)}
-                          className={`rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase transition ${
+                          className={`rounded-lg px-3 py-1.5 text-[11px] uppercase transition ${
                             activeMode === mode
                               ? 'bg-sky-500/10 text-sky-400'
                               : 'text-slate-500 hover:text-slate-350'
@@ -388,7 +388,7 @@ export default function ModelConfigAdmin() {
                       <div className="mt-4 grid gap-6 sm:grid-cols-2">
                         {/* Provider Select */}
                         <div className="space-y-2">
-                          <label className="text-xs font-bold text-slate-400">AI Provider</label>
+                          <label className="text-xs text-slate-400">AI Provider</label>
                           <select
                             value={formData.provider || 'claude'}
                             onChange={(e) => {
@@ -412,12 +412,12 @@ export default function ModelConfigAdmin() {
                         {/* Model Selector (Hybrid Mode) */}
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
-                            <label className="text-xs font-bold text-slate-400">Target Model</label>
+                            <label className="text-xs text-slate-400">Target Model</label>
                             <button
                               type="button"
                               onClick={handleRefreshModels}
                               disabled={fetchingModels}
-                              className="text-[10px] font-bold text-sky-400 hover:underline flex items-center gap-1 disabled:opacity-50"
+                              className="text-[10px] text-sky-400 hover:underline flex items-center gap-1 disabled:opacity-50"
                             >
                               <RefreshCw className={`h-3 w-3 ${fetchingModels ? 'animate-spin' : ''}`} />
                               Refresh List
@@ -462,7 +462,7 @@ export default function ModelConfigAdmin() {
                         {/* Temperature Slider */}
                         <div className="space-y-2">
                           <div className="flex items-center justify-between text-xs text-slate-400">
-                            <span className="font-bold">Temperature</span>
+                            <span className="">Temperature</span>
                             <span className="font-semibold text-slate-200">{formData.temperature ?? 0.7}</span>
                           </div>
                           <input
@@ -478,7 +478,7 @@ export default function ModelConfigAdmin() {
 
                         {/* Max Tokens */}
                         <div className="space-y-2">
-                          <label className="text-xs font-bold text-slate-400">Max Tokens</label>
+                          <label className="text-xs text-slate-400">Max Tokens</label>
                           <input
                             type="number"
                             min="1"
@@ -516,7 +516,7 @@ export default function ModelConfigAdmin() {
                         <div className="mt-4 grid gap-6 sm:grid-cols-2 animate-fade-in">
                           {/* Fallback Provider Select */}
                           <div className="space-y-2">
-                            <label className="text-xs font-bold text-slate-400">Fallback AI Provider</label>
+                            <label className="text-xs text-slate-400">Fallback AI Provider</label>
                             <select
                               value={formData.fallback_provider || 'gemini'}
                               onChange={(e) => {
@@ -537,7 +537,7 @@ export default function ModelConfigAdmin() {
                           {/* Fallback Model Selector (Hybrid Mode) */}
                           <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                              <label className="text-xs font-bold text-slate-400">Fallback Target Model</label>
+                              <label className="text-xs text-slate-400">Fallback Target Model</label>
                             </div>
 
                             {customFallbackModel ? (
@@ -585,7 +585,7 @@ export default function ModelConfigAdmin() {
                       <h4 className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Configuration Status</h4>
                       <div className="flex flex-wrap gap-4 text-xs">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-slate-400">Primary Status:</span>
+                          <span className="text-slate-400">Primary Status:</span>
                           {formData.provider && formData.model ? (
                             <span className="font-semibold text-emerald-400 flex items-center gap-1">
                               <CheckCircle className="h-3.5 w-3.5" /> Configured ({formData.provider} - {formData.model})
@@ -597,7 +597,7 @@ export default function ModelConfigAdmin() {
                         
                         {formData.fallback_enabled && (
                           <div className="flex items-center gap-1.5 border-l border-slate-800 pl-4">
-                            <span className="font-bold text-slate-400">Fallback Status:</span>
+                            <span className="text-slate-400">Fallback Status:</span>
                             {formData.fallback_provider && formData.fallback_model ? (
                               <span className="font-semibold text-emerald-400 flex items-center gap-1">
                                 <CheckCircle className="h-3.5 w-3.5" /> Configured ({formData.fallback_provider} - {formData.fallback_model})
@@ -631,7 +631,7 @@ export default function ModelConfigAdmin() {
                     <button
                       type="submit"
                       disabled={saveLoading}
-                      className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-400 px-5 py-2.5 text-xs font-bold text-slate-950 shadow-md shadow-cyan-500/10 hover:brightness-105 transition disabled:opacity-50"
+                      className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-400 px-5 py-2.5 text-xs text-slate-950 shadow-md shadow-cyan-500/10 hover:brightness-105 transition disabled:opacity-50"
                     >
                       <Save className="h-3.5 w-3.5" />
                       {saveLoading ? 'Saving...' : 'Save Configuration'}
