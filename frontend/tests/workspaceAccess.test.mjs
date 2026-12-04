@@ -79,3 +79,10 @@ test('fresh user session with standalone workspace resolves to the user workspac
   assert.equal(resolveWorkspace([standaloneWs], null, null, 'asdfs_ws'), standaloneWs);
   assert.equal(resolveWorkspace([standaloneWs], null, null, null), standaloneWs);
 });
+
+test('ai-agents routes are accessible to normal users with ai.chat permission', () => {
+  const hasAiChat = key => key === 'ai.chat';
+  assert.equal(isWorkspacePageAllowed('/user/admin/ai-agents', hasAiChat, false), true);
+  assert.equal(isWorkspacePageAllowed('/user/admin/ai-agents/create', hasAiChat, false), true);
+  assert.equal(isWorkspacePageAllowed('/user/admin/ai-agents', () => false, false), false);
+});

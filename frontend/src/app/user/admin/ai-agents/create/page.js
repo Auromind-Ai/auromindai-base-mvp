@@ -1369,7 +1369,7 @@ function CreateAgentWizardContent() {
                     return (
                       <div key={setting.key} className="flex items-center justify-between gap-4 py-1">
                         <div>
-                          <div className="text-xs font-medium text-white">{setting.title}</div>
+                          <div className="text-lg font-medium text-white">{setting.title}</div>
                           <div className="text-[11px] text-zinc-400">{setting.description}</div>
                         </div>
                         <button
