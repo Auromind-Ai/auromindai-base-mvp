@@ -218,29 +218,36 @@ export default function BillingHistoryPage() {
 
   const currentPlanPrice = useMemo(() => {
     if (!billing) return "—"
-    const planKey = String(billing?.current_plan || "free").toLowerCase()
+    const planKey = String(billing?.current_plan || "free").toLowerCase().trim()
     if (planKey === "free") return "—"
 
     const cycle = rawCycle || "monthly"
 
+    const currentPlanDetails = billing?.current_plan_details
     const dynamicPlans = billing?.plans || pricing?.plans || []
-    if (Array.isArray(dynamicPlans) && dynamicPlans.length > 0) {
-      const match = dynamicPlans.find(
-        p => (p.name || p.key || p.id || "").toLowerCase() === planKey
-      )
-      if (match) {
-        const rawPrice = cycle === "yearly" ? (match.yearly_price ?? match.yearlyPrice) : (match.monthly_price ?? match.monthlyPrice)
-        if (rawPrice !== undefined && rawPrice !== null) {
-          const num = Number(rawPrice)
-          return isNaN(num) || num === 0 ? "—" : `₹${num.toLocaleString('en-IN')}`
-        }
+    const match = (
+      currentPlanDetails &&
+      (currentPlanDetails.key || currentPlanDetails.name || "").toLowerCase().trim() === planKey
+    )
+      ? currentPlanDetails
+      : (Array.isArray(dynamicPlans)
+          ? dynamicPlans.find(
+              p => (p.key || p.name || p.id || "").toLowerCase().trim() === planKey
+            )
+          : null)
+
+    if (match) {
+      const rawPrice = cycle === "yearly" ? (match.yearly_price ?? match.yearlyPrice) : (match.monthly_price ?? match.monthlyPrice)
+      if (rawPrice !== undefined && rawPrice !== null) {
+        const num = Number(rawPrice)
+        return isNaN(num) || num === 0 ? "—" : `₹${num.toLocaleString('en-IN')}`
       }
     }
 
     if (pricing) {
       const legacyPrice = cycle === "yearly"
-        ? pricing[`${planKey}_plan_yearly_price`] || pricing[`${planKey}_yearly_price`] || pricing.pro_plan_yearly_price
-        : pricing[`${planKey}_plan_price`] || pricing[`${planKey}_price`] || pricing.pro_plan_price
+        ? pricing[`${planKey}_plan_yearly_price`] || pricing[`${planKey}_yearly_price`] || pricing[`${planKey}_yearly_plan_price`]
+        : pricing[`${planKey}_plan_price`] || pricing[`${planKey}_price`]
       if (legacyPrice) return `₹${Number(legacyPrice).toLocaleString('en-IN')}`
     }
 
@@ -250,14 +257,18 @@ export default function BillingHistoryPage() {
   const activePlanFeatures = useMemo(() => {
     const planKey = String(billing?.current_plan || "free").toLowerCase().trim()
 
-    // 1. Live plan + entitlements from billing.plans or pricing.plans
+    // 1. Live plan + entitlements from current_plan_details, billing.plans, or pricing.plans
+    const currentDetails = billing?.current_plan_details
+    const detailsMatch = currentDetails && (currentDetails.key || currentDetails.name || "").toLowerCase().trim() === planKey
+      ? currentDetails
+      : null
     const billingMatch = Array.isArray(billing?.plans)
       ? billing.plans.find(p => (p.key || p.name || p.id || "").toLowerCase().trim() === planKey)
       : null
     const pricingMatch = Array.isArray(pricing?.plans)
       ? pricing.plans.find(p => (p.key || p.name || p.id || "").toLowerCase().trim() === planKey)
       : null
-    const matchedPlan = billingMatch || pricingMatch
+    const matchedPlan = detailsMatch || billingMatch || pricingMatch
     if (matchedPlan) {
       const dynamic = buildDynamicCardFeatures(matchedPlan)
       if (dynamic.length > 0) return dynamic
@@ -1191,7 +1202,7 @@ export default function BillingHistoryPage() {
                   <span className="font-medium">{formatBillingAmount(selectedInvoice.taxable_amount || (selectedInvoice.amount - (selectedInvoice.gst_amount || 0)))}</span>
                 </div>
                 <div className="flex justify-between text-zinc-400 text-xs">
-                  <span>GST (18%):</span>
+                  <span>GST ({selectedInvoice.gst_rate ?? 0}%):</span>
                   <span className="font-medium">{formatBillingAmount(selectedInvoice.gst_amount || 0)}</span>
                 </div>
                 <div className="flex justify-between text-white text-sm font-bold border-t border-white/10 pt-2.5">

@@ -93,7 +93,7 @@ class PlanService:
             raise ValueError("A valid SQLAlchemy Session is required.")
             
         config = self._get_plan_config(db, key, billing_cycle)
-        db_plan = db.query(Plan).filter(Plan.name == key).first()
+        db_plan = db.query(Plan).filter(Plan.name == config.key).first()
         monthly_price = float(db_plan.monthly_price) if db_plan and db_plan.monthly_price is not None else config.amount
         yearly_price = float(db_plan.yearly_price) if db_plan and db_plan.yearly_price is not None else (config.amount * 10)
 

@@ -529,6 +529,9 @@ def seed_settings_from_env(db: Session):
         "supplier_state": ("Tamil Nadu", "string"),
         "supplier_country": ("IN", "string"),
         "invoice_prefix": ("AUR", "string"),
+        "gst_rate": (18.0, "float"),
+        "gst_enabled": (True, "bool"),
+        "gst_tax_type": ("exclusive", "string"),
     }
     for k, (v, t) in default_invoice.items():
         if k not in existing_settings:

@@ -32,14 +32,34 @@ export default function PaymentSummaryModal({
     baseAmount = 0,
     features = [],
     gstRate = 0,
+    gstEnabled = true,
+    gstTaxType = "exclusive",
   } = itemDetails;
 
-  const currentGstRate = Number(gstRate) || 0;
-  const halfGstRate = (currentGstRate / 2) / 100;
-  const cgstAmount = Number((baseAmount * halfGstRate).toFixed(2));
-  const sgstAmount = Number((baseAmount * halfGstRate).toFixed(2));
-  const totalGst = Number((cgstAmount + sgstAmount).toFixed(2));
-  const totalPayable = Number((baseAmount + totalGst).toFixed(2));
+  const currentGstRate = gstEnabled ? (Number(gstRate) || 0) : 0;
+  const isInclusive = String(gstTaxType).toLowerCase() === "inclusive";
+
+  let taxableAmount = Number(baseAmount.toFixed(2));
+  let cgstAmount = 0;
+  let sgstAmount = 0;
+  let totalGst = 0;
+  let totalPayable = Number(baseAmount.toFixed(2));
+
+  if (currentGstRate > 0) {
+    if (isInclusive) {
+      totalPayable = Number(baseAmount.toFixed(2));
+      taxableAmount = Number((totalPayable / (1 + currentGstRate / 100)).toFixed(2));
+      totalGst = Number((totalPayable - taxableAmount).toFixed(2));
+      cgstAmount = Number((totalGst / 2).toFixed(2));
+      sgstAmount = Number((totalGst - cgstAmount).toFixed(2));
+    } else {
+      const halfGstRate = (currentGstRate / 2) / 100;
+      cgstAmount = Number((baseAmount * halfGstRate).toFixed(2));
+      sgstAmount = Number((baseAmount * halfGstRate).toFixed(2));
+      totalGst = Number((cgstAmount + sgstAmount).toFixed(2));
+      totalPayable = Number((baseAmount + totalGst).toFixed(2));
+    }
+  }
 
   return (
     <AnimatePresence>
@@ -135,26 +155,37 @@ export default function PaymentSummaryModal({
             {/* Card 2: Price Breakdown */}
             <div className="rounded-[16px] sm:rounded-[18px] border border-white/10 bg-white/[0.02] p-3.5 sm:p-4.5 space-y-2.5">
               <div className="flex justify-between items-center text-xs sm:text-sm text-white/60">
-                <span>Base Plan Price</span>
-                <span className="font-semibold text-white">₹{baseAmount.toFixed(2)}</span>
+                <span>{currentGstRate > 0 && isInclusive ? "Plan Price (Taxable Value)" : "Base Plan Price"}</span>
+                <span className="font-semibold text-white">₹{taxableAmount.toFixed(2)}</span>
               </div>
 
-              <div className="flex justify-between items-center text-xs text-white/50">
-                <span>CGST ({(currentGstRate / 2).toFixed(0)}%)</span>
-                <span className="text-white/70">₹{cgstAmount.toFixed(2)}</span>
-              </div>
+              {currentGstRate > 0 ? (
+                <>
+                  <div className="flex justify-between items-center text-xs text-white/50">
+                    <span>CGST ({(currentGstRate / 2).toFixed(currentGstRate % 2 === 0 ? 0 : 1)}%)</span>
+                    <span className="text-white/70">₹{cgstAmount.toFixed(2)}</span>
+                  </div>
 
-              <div className="flex justify-between items-center text-xs text-white/50">
-                <span>SGST ({(currentGstRate / 2).toFixed(0)}%)</span>
-                <span className="text-white/70">₹{sgstAmount.toFixed(2)}</span>
-              </div>
+                  <div className="flex justify-between items-center text-xs text-white/50">
+                    <span>SGST ({(currentGstRate / 2).toFixed(currentGstRate % 2 === 0 ? 0 : 1)}%)</span>
+                    <span className="text-white/70">₹{sgstAmount.toFixed(2)}</span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex justify-between items-center text-xs text-white/50">
+                  <span>GST (0%)</span>
+                  <span className="text-white/70">₹0.00</span>
+                </div>
+              )}
 
               {/* Total Payable Highlight Box */}
               <div className="pt-2.5 sm:pt-3 border-t border-white/10 flex justify-between items-center">
                 <div>
                   <p className="text-xs sm:text-sm font-bold text-white">Total Payable</p>
                   <p className="text-[10px] sm:text-[11px] text-white/40">
-                    {currentGstRate > 0 ? `Includes ${currentGstRate}% GST` : "GST (0%)"}
+                    {currentGstRate > 0
+                      ? (isInclusive ? `Inclusive of ${currentGstRate}% GST` : `Includes +${currentGstRate}% GST`)
+                      : "GST Disabled (0%)"}
                   </p>
                 </div>
                 <div className="text-right">

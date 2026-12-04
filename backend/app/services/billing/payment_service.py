@@ -54,7 +54,7 @@ class PaymentService:
         if not workspace:
             raise ValueError(f"Workspace {workspace_id} not found")
 
-        # Perform GST calculation using plan base price (tax-exclusive) or paid total (tax-inclusive)
+        # Perform GST calculation using plan base price (respecting admin gst_tax_type) or paid total
         if plan_config and getattr(plan_config, "amount", None) is not None:
             base_amount = Decimal(str(plan_config.amount))
             gst_calcs = GSTService.calculate_gst(
@@ -63,7 +63,7 @@ class PaymentService:
                 customer_country=workspace.billing_country or "IN",
                 product_type=payment_type,
                 db=db,
-                tax_inclusive=False
+                tax_inclusive=None
             )
         else:
             paid_total = Decimal(str(payment_payload.get("amount") or 0)) / Decimal("100.00")

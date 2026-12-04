@@ -1020,11 +1020,12 @@ class BillingService:
                 gst_amount = float(linked_inv.gst_amount or 0.0)
                 total_amount = float(linked_inv.total_amount or 0.0)
             elif gst_amount == 0.0 and total_amount > 0 and (getattr(p.status, "value", str(p.status)).lower() == "failed" or p.status == PaymentStatus.failed):
-               
-                gst_rate = float(p.gst_rate if p.gst_rate is not None else get_setting(db, "gst_rate", 18.0))
-                rate_frac = gst_rate / 100.0
-                taxable = round(total_amount / (1.0 + rate_frac), 2)
-                gst_amount = round(total_amount - taxable, 2)
+                from app.services.billing.gst_service import _as_bool
+                if _as_bool(get_setting(db, "gst_enabled", True), True):
+                    gst_rate = float(p.gst_rate if p.gst_rate is not None else get_setting(db, "gst_rate", 18.0))
+                    rate_frac = gst_rate / 100.0
+                    taxable = round(total_amount / (1.0 + rate_frac), 2)
+                    gst_amount = round(total_amount - taxable, 2)
 
             all_items.append({
                 "id": str(p.id),
@@ -1133,10 +1134,14 @@ class BillingService:
         from app.services.wcc_service import WCCService
         wcc_ent = WCCService.check_wcc_entitlement(db, str(workspace.id))
 
+        active_cycle = (subscription.billing_cycle or "monthly").lower() if subscription else "monthly"
+        current_plan_details = self.plan_service._serialize_plan(db, current_plan_key, billing_cycle=active_cycle)
+
         return {
             "workspace_id": str(workspace.id),
             "current_plan": current_plan_key,
             "plan_label": plan_config.label,
+            "current_plan_details": current_plan_details,
             "billing_status": billing_status,
             "billing_cycle": (subscription.billing_cycle or "monthly").lower() if subscription else None,
             "current_plan_features": plan_config.features or [],
@@ -1192,7 +1197,8 @@ class BillingService:
             "payments": recent_items,
             "plans": [self.plan_service._serialize_plan(db, p.name) for p in db.query(Plan).filter(Plan.is_active == True).order_by(Plan.display_order.asc(), Plan.created_at.asc()).all()],
             "gst_rate": float(get_setting(db, "gst_rate", 18.0)),
-            "gst_enabled": bool(get_setting(db, "gst_enabled", True)),
+            "gst_enabled": bool(get_setting(db, "gst_enabled", True) not in (False, "false", "0", "no", "off")),
+            "gst_tax_type": str(get_setting(db, "gst_tax_type", "exclusive") or "exclusive").strip().lower(),
             "supplier_state": get_setting(db, "supplier_state", "Tamil Nadu"),
         }
     def check_token_limit(self, db: Session, workspace_id: str) -> TokenLimitStatus:

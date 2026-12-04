@@ -86,10 +86,23 @@ async def get_pricing(db: Session = Depends(get_db)) -> Dict[str, Any]:
         })
 
     plan_map = {p["key"]: p for p in plans_list}
+    legacy_plan_map = dict(plan_map)
+    for inactive_plan in db.query(Plan).filter(Plan.is_active == False).all():
+        ikey = inactive_plan.name.lower()
+        if ikey not in legacy_plan_map:
+            legacy_plan_map[ikey] = {
+                "name": inactive_plan.display_name or (ikey.title() if ikey != "solo" else "Solo Smart"),
+                "monthly_price": inactive_plan.monthly_price if inactive_plan.monthly_price is not None else 0.0,
+                "yearly_price": inactive_plan.yearly_price if inactive_plan.yearly_price is not None else 0.0,
+                "description": inactive_plan.description or "",
+                "features": inactive_plan.features or [],
+            }
 
     
+    from app.services.billing.gst_service import _as_bool
     gst_rate = float(get_setting(db, "gst_rate", 18.0))
-    gst_enabled = bool(get_setting(db, "gst_enabled", True))
+    gst_enabled = _as_bool(get_setting(db, "gst_enabled", True), True)
+    gst_tax_type = str(get_setting(db, "gst_tax_type", "exclusive") or "exclusive").strip().lower()
     supplier_state = get_setting(db, "supplier_state", "Tamil Nadu")
 
     return {
@@ -97,31 +110,32 @@ async def get_pricing(db: Session = Depends(get_db)) -> Dict[str, Any]:
         "token_limit_per_plan": token_limits,
         "gst_rate": gst_rate,
         "gst_enabled": gst_enabled,
+        "gst_tax_type": gst_tax_type,
         "supplier_state": supplier_state,
         
         # Backward compatibility for legacy flat keys
-        "free_plan_price":              plan_map.get("free", {}).get("monthly_price", 0.0),
-        "solo_plan_price":              plan_map.get("solo", {}).get("monthly_price", 999.0),
-        "solo_yearly_plan_price":       plan_map.get("solo", {}).get("yearly_price", 9990.0),
-        "pro_plan_price":               plan_map.get("pro", {}).get("monthly_price", 5999.0),
-        "pro_yearly_plan_price":        plan_map.get("pro", {}).get("yearly_price", 59990.0),
-        "enterprise_plan_price":        plan_map.get("enterprise", {}).get("monthly_price", 24999.0),
-        "enterprise_yearly_plan_price": plan_map.get("enterprise", {}).get("yearly_price", 249990.0),
+        "free_plan_price":              legacy_plan_map.get("free", {}).get("monthly_price", 0.0),
+        "solo_plan_price":              legacy_plan_map.get("solo", {}).get("monthly_price", 999.0),
+        "solo_yearly_plan_price":       legacy_plan_map.get("solo", {}).get("yearly_price", 9990.0),
+        "pro_plan_price":               legacy_plan_map.get("pro", {}).get("monthly_price", 5999.0),
+        "pro_yearly_plan_price":        legacy_plan_map.get("pro", {}).get("yearly_price", 59990.0),
+        "enterprise_plan_price":        legacy_plan_map.get("enterprise", {}).get("monthly_price", 24999.0),
+        "enterprise_yearly_plan_price": legacy_plan_map.get("enterprise", {}).get("yearly_price", 249990.0),
         
-        "free_plan_name":         plan_map.get("free", {}).get("name", "Free"),
-        "free_plan_desc":         plan_map.get("free", {}).get("description", "Try Orbion Agents for free and see the ROI yourself."),
-        "free_plan_features":     plan_map.get("free", {}).get("features", ["1,000 AI Replies", "Basic Workflows", "Meta API Included"]),
+        "free_plan_name":         legacy_plan_map.get("free", {}).get("name", "Free"),
+        "free_plan_desc":         legacy_plan_map.get("free", {}).get("description", "Try Orbion Agents for free and see the ROI yourself."),
+        "free_plan_features":     legacy_plan_map.get("free", {}).get("features", ["1,000 AI Replies", "Basic Workflows", "Meta API Included"]),
         
-        "solo_plan_name":         plan_map.get("solo", {}).get("name", "Solo Smart"),
-        "solo_plan_desc":         plan_map.get("solo", {}).get("description", "RAG & custom knowledge base on a budget for solopreneurs."),
-        "solo_plan_features":     plan_map.get("solo", {}).get("features", ["15,000 AI Replies", "RAG Knowledge Base Enabled", "1 Gmail Integration", "Basic Automations"]),
+        "solo_plan_name":         legacy_plan_map.get("solo", {}).get("name", "Solo Smart"),
+        "solo_plan_desc":         legacy_plan_map.get("solo", {}).get("description", "RAG & custom knowledge base on a budget for solopreneurs."),
+        "solo_plan_features":     legacy_plan_map.get("solo", {}).get("features", ["15,000 AI Replies", "RAG Knowledge Base Enabled", "1 Gmail Integration", "Basic Automations"]),
         
-        "pro_plan_name":          plan_map.get("pro", {}).get("name", "Professional"),
-        "pro_plan_desc":          plan_map.get("pro", {}).get("description", "Advanced features for growing teams and scalable workflows."),
-        "pro_plan_features":      plan_map.get("pro", {}).get("features", ["100,000 AI Replies", "Advanced Workflows + RAG", "Priority Support", "Full Analytics"]),
+        "pro_plan_name":          legacy_plan_map.get("pro", {}).get("name", "Professional"),
+        "pro_plan_desc":          legacy_plan_map.get("pro", {}).get("description", "Advanced features for growing teams and scalable workflows."),
+        "pro_plan_features":      legacy_plan_map.get("pro", {}).get("features", ["100,000 AI Replies", "Advanced Workflows + RAG", "Priority Support", "Full Analytics"]),
         
-        "enterprise_plan_name":   plan_map.get("enterprise", {}).get("name", "Business"),
-        "enterprise_plan_desc":   plan_map.get("enterprise", {}).get("description", "Perfect for businesses starting with AI automation at scale."),
-        "enterprise_plan_features": plan_map.get("enterprise", {}).get("features", ["500,000 AI Replies", "Dedicated Manager", "Custom API Access", "On-premise Options", "Global SLA"]),
+        "enterprise_plan_name":   legacy_plan_map.get("enterprise", {}).get("name", "Business"),
+        "enterprise_plan_desc":   legacy_plan_map.get("enterprise", {}).get("description", "Perfect for businesses starting with AI automation at scale."),
+        "enterprise_plan_features": legacy_plan_map.get("enterprise", {}).get("features", ["500,000 AI Replies", "Dedicated Manager", "Custom API Access", "On-premise Options", "Global SLA"]),
     }
  

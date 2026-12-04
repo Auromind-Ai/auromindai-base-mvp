@@ -75,7 +75,7 @@ export default function CreditsPage() {
     const [creditPacksLoading, setCreditPacksLoading] = useState(true);
 
     // GST & Workspace Billing Profile State (Real Project Data)
-    const [gstConfig, setGstConfig] = useState({ gst_rate: 18.0, gst_enabled: true, supplier_state: 'Tamil Nadu' });
+    const [gstConfig, setGstConfig] = useState({ gst_rate: 18.0, gst_enabled: true, gst_tax_type: 'exclusive', supplier_state: 'Tamil Nadu' });
     const [workspaceBillingProfile, setWorkspaceBillingProfile] = useState(null);
     const [isWccRechargeModalOpen, setIsWccRechargeModalOpen] = useState(false);
     const [rechargeBreakdown, setRechargeBreakdown] = useState(null);
@@ -266,6 +266,7 @@ export default function CreditsPage() {
             setGstConfig({
                 gst_rate: data.gst_rate !== undefined ? Number(data.gst_rate) : 18.0,
                 gst_enabled: data.gst_enabled !== undefined ? Boolean(data.gst_enabled) : true,
+                gst_tax_type: data.gst_tax_type || 'exclusive',
                 supplier_state: data.supplier_state || 'Tamil Nadu',
             });
         } catch (err) {
@@ -387,17 +388,25 @@ export default function CreditsPage() {
         const supplierState = (gstConfig.supplier_state || 'Tamil Nadu').trim().toLowerCase();
         const customerState = (workspaceBillingProfile?.billing_state || 'Tamil Nadu').trim().toLowerCase();
         const isInterState = Boolean(customerState && customerState !== supplierState);
+        const isInclusive = String(gstConfig.gst_tax_type || 'exclusive').toLowerCase() === 'inclusive';
 
-        const gstAmount = Number((amt * (rate / 100)).toFixed(2));
-        const totalAmount = Number((amt + gstAmount).toFixed(2));
+        const taxableAmount = isInclusive
+            ? Number((amt / (1 + rate / 100)).toFixed(2))
+            : amt;
+        const totalAmount = isInclusive
+            ? amt
+            : Number((amt + Number((amt * (rate / 100)).toFixed(2))).toFixed(2));
+        const gstAmount = Number((totalAmount - taxableAmount).toFixed(2));
 
         if (isInterState) {
             return {
                 amount: amt,
-                subtotal: amt,
-                taxable_amount: amt,
+                subtotal: taxableAmount,
+                taxable_amount: taxableAmount,
                 gst_rate: rate,
                 gst_enabled: true,
+                gst_tax_type: gstConfig.gst_tax_type || 'exclusive',
+                tax_inclusive: isInclusive,
                 gst_amount: gstAmount,
                 cgst: 0,
                 sgst: 0,
@@ -412,10 +421,12 @@ export default function CreditsPage() {
             const otherHalfGst = Number((gstAmount - halfGst).toFixed(2));
             return {
                 amount: amt,
-                subtotal: amt,
-                taxable_amount: amt,
+                subtotal: taxableAmount,
+                taxable_amount: taxableAmount,
                 gst_rate: rate,
                 gst_enabled: true,
+                gst_tax_type: gstConfig.gst_tax_type || 'exclusive',
+                tax_inclusive: isInclusive,
                 gst_amount: gstAmount,
                 cgst: halfGst,
                 sgst: otherHalfGst,
@@ -469,6 +480,8 @@ export default function CreditsPage() {
                     taxable_amount: Number(data.taxable_amount || amount),
                     gst_rate: Number(data.gst_rate ?? 18.0),
                     gst_enabled: data.gst_enabled !== false,
+                    gst_tax_type: data.gst_tax_type || gstConfig.gst_tax_type || 'exclusive',
+                    tax_inclusive: Boolean(data.tax_inclusive ?? (data.gst_tax_type === 'inclusive')),
                     gst_amount: Number(data.gst_amount ?? 0),
                     cgst: Number(data.cgst ?? 0),
                     sgst: Number(data.sgst ?? 0),
@@ -508,7 +521,7 @@ export default function CreditsPage() {
                 orderData,
                 workspaceId,
                 name: 'Auromind',
-                description: `WCC Wallet Recharge - ₹${amount} (+GST)`,
+                description: `WCC Wallet Recharge - ₹${amount}`,
                 handler: async (response) => {
                     const previousBalance = wccBalance;
                     try {

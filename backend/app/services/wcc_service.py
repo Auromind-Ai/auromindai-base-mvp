@@ -544,7 +544,7 @@ class WCCService:
         if not workspace:
             raise ValueError(f"Workspace {workspace_id} not found")
 
-        from app.services.billing.gst_service import GSTService
+        from app.services.billing.gst_service import GSTService, _as_bool
         from app.services.platform_settings_service import get_setting
 
         gst_calcs = GSTService.calculate_gst(
@@ -555,7 +555,11 @@ class WCCService:
             db=db
         )
 
-        gst_enabled = bool(get_setting(db, "gst_enabled", True) and get_setting(db, "gst_enabled_wcc_recharge", True))
+        gst_enabled = bool(
+            _as_bool(get_setting(db, "gst_enabled", True), True)
+            and _as_bool(get_setting(db, "gst_enabled_wcc_recharge", True), True)
+        )
+        gst_tax_type = str(get_setting(db, "gst_tax_type", "exclusive") or "exclusive").strip().lower()
         supplier_state = get_setting(db, "supplier_state", "Tamil Nadu")
 
         return {
@@ -564,6 +568,8 @@ class WCCService:
             "taxable_amount": gst_calcs["taxable_amount"],
             "gst_rate": gst_calcs["gst_rate"],
             "gst_enabled": gst_enabled,
+            "gst_tax_type": gst_tax_type,
+            "tax_inclusive": bool(gst_calcs.get("tax_inclusive", gst_tax_type == "inclusive")),
             "gst_amount": gst_calcs["gst_amount"],
             "cgst": gst_calcs["cgst"],
             "sgst": gst_calcs["sgst"],

@@ -3,6 +3,20 @@ from typing import Dict, Any, Optional
 from sqlalchemy.orm import Session
 from app.services.platform_settings_service import get_setting
 
+def _as_bool(value: Any, default: bool = True) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        val = value.strip().lower()
+        if val in ("false", "0", "no", "off", ""):
+            return False
+        if val in ("true", "1", "yes", "on"):
+            return True
+    return bool(value)
+
+
 class GSTService:
     @staticmethod
     def calculate_gst(
@@ -22,23 +36,26 @@ class GSTService:
         amount = Decimal(str(amount))
 
         # Check platform settings for GST status
-        gst_enabled = get_setting(db, "gst_enabled", True)
-        product_enabled = get_setting(db, f"gst_enabled_{product_type}", True)
+        gst_enabled = _as_bool(get_setting(db, "gst_enabled", True), True)
+        product_enabled = _as_bool(get_setting(db, f"gst_enabled_{product_type}", True), True)
 
         # Fallback values if GST is disabled globally or for this specific product
         if not gst_enabled or not product_enabled:
+            rounded_amount = amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             return {
-                "subtotal": amount,
+                "subtotal": rounded_amount,
                 "gst_rate": Decimal("0.00"),
                 "gst_amount": Decimal("0.00"),
                 "cgst": Decimal("0.00"),
                 "sgst": Decimal("0.00"),
                 "igst": Decimal("0.00"),
-                "taxable_amount": amount,
-                "total_amount": amount,
+                "taxable_amount": rounded_amount,
+                "total_amount": rounded_amount,
                 "customer_state": customer_state or "N/A",
                 "customer_country": customer_country or "IN",
                 "place_of_supply": customer_state or "N/A",
+                "gst_enabled": False,
+                "tax_inclusive": True,
             }
 
         # Retrieve GST rate and supplier settings
@@ -48,7 +65,7 @@ class GSTService:
 
         if tax_inclusive is None:
             # Default to tax-exclusive unless set to inclusive
-            tax_inclusive = get_setting(db, "gst_tax_type", "exclusive") == "inclusive"
+            tax_inclusive = str(get_setting(db, "gst_tax_type", "exclusive") or "exclusive").strip().lower() == "inclusive"
 
         rate_fraction = gst_rate / Decimal("100.00")
 
@@ -99,4 +116,6 @@ class GSTService:
             "place_of_supply": customer_state or "N/A",
             "customer_state": customer_state or "N/A",
             "customer_country": customer_country_clean,
+            "gst_enabled": gst_rate > Decimal("0.00"),
+            "tax_inclusive": bool(tax_inclusive),
         }

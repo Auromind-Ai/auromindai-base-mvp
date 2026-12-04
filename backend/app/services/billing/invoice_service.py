@@ -766,7 +766,7 @@ class InvoiceService:
         ]
 
         # Right Summary Totals
-        half_rate = (gst_rate_val / Decimal("2.00")) if gst_rate_val > 0 else Decimal("9.00")
+        half_rate = (gst_rate_val / Decimal("2.00")) if gst_rate_val > 0 else Decimal("0.00")
         summary_rows = [
             [Paragraph("Subtotal (Taxable Value)", style_card_body), Paragraph(f"{currency_val} {taxable_val:,.2f}", style_tbl_cell_right)],
         ]

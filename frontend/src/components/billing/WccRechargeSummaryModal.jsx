@@ -32,8 +32,10 @@ export default function WccRechargeSummaryModal({
   if (!isOpen) return null;
 
   const baseAmount = Number(amount) || 0;
+  const taxableAmount = gstData?.taxable_amount !== undefined ? Number(gstData.taxable_amount) : baseAmount;
   const currentGstRate = Number(gstData?.gst_rate ?? 18.0);
   const gstEnabled = gstData?.gst_enabled !== false;
+  const isInclusive = Boolean(gstData?.tax_inclusive ?? (String(gstData?.gst_tax_type || "").toLowerCase() === "inclusive"));
   const isInterState = Boolean(gstData?.is_inter_state);
   const customerState = gstData?.customer_state || "Tamil Nadu";
   const customerGstin = gstData?.customer_gstin || null;
@@ -155,7 +157,7 @@ export default function WccRechargeSummaryModal({
               {/* Subtotal */}
               <div className="flex justify-between items-center text-xs sm:text-sm text-white/70">
                 <span>Wallet Recharge Amount (Taxable Value)</span>
-                <span className="font-semibold text-white">₹{baseAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+                <span className="font-semibold text-white">₹{taxableAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
               </div>
 
               {/* GST Section */}
@@ -180,7 +182,7 @@ export default function WccRechargeSummaryModal({
                   )}
                   <div className="flex justify-between items-center text-xs text-purple-300/80 font-medium">
                     <span>Total GST ({currentGstRate.toFixed(0)}%)</span>
-                    <span>+ ₹{gstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+                    <span>{isInclusive ? `₹${gstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : `+ ₹${gstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`}</span>
                   </div>
                 </>
               ) : (
@@ -203,7 +205,9 @@ export default function WccRechargeSummaryModal({
                 <div>
                   <p className="text-xs sm:text-sm font-semibold text-white">Total Amount Payable</p>
                   <p className="text-[10px] sm:text-[11px] text-white/40">
-                    {gstEnabled && currentGstRate > 0 ? `Inclusive of ${currentGstRate}% GST` : "Tax Inclusive"}
+                    {gstEnabled && currentGstRate > 0
+                      ? (isInclusive ? `Inclusive of ${currentGstRate}% GST` : `Includes +${currentGstRate}% GST`)
+                      : "GST Disabled (0%)"}
                   </p>
                 </div>
                 <div className="text-right">

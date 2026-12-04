@@ -1045,7 +1045,7 @@ async def override_subscription(
         customer_country=workspace.billing_country or "IN",
         product_type="subscription",
         db=db,
-        tax_inclusive=False
+        tax_inclusive=None
     )
     amount_major = int(Decimal(str(gst_calcs["total_amount"])).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
     
@@ -1790,7 +1790,7 @@ async def verify_payment_manually_op(
                     customer_country=workspace.billing_country if workspace else "IN",
                     product_type=payment.payment_type or "subscription",
                     db=db,
-                    tax_inclusive=False
+                    tax_inclusive=None
                 )
                 payment.subtotal = gst_calcs["subtotal"]
                 payment.gst_rate = gst_calcs["gst_rate"]
@@ -2358,7 +2358,7 @@ async def repair_billing_op(
                         customer_country=ws.billing_country if ws else "IN",
                         product_type=p.payment_type or "subscription",
                         db=db,
-                        tax_inclusive=False
+                        tax_inclusive=None
                     )
                     p.subtotal = gst_calcs["subtotal"]
                     p.gst_rate = gst_calcs["gst_rate"]

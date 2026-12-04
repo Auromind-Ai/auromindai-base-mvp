@@ -333,10 +333,15 @@ function BillingContent() {
       planFeatures = []
     }
 
-    // Dynamic GST Rate from Admin Platform Settings
-    const gstRate = settings?.gst_rate !== undefined 
-      ? Number(settings.gst_rate) 
+    // Dynamic GST Settings from Admin Platform Settings
+    const gstEnabled = settings?.gst_enabled !== undefined
+      ? Boolean(settings.gst_enabled)
+      : (billing?.gst_enabled !== undefined ? Boolean(billing.gst_enabled) : true)
+    const rawGstRate = settings?.gst_rate !== undefined
+      ? Number(settings.gst_rate)
       : (billing?.gst_rate !== undefined ? Number(billing.gst_rate) : 0)
+    const gstRate = gstEnabled ? rawGstRate : 0
+    const gstTaxType = String(settings?.gst_tax_type || billing?.gst_tax_type || "exclusive").toLowerCase()
 
     setSelectedPlanDetails({
       title: planName.includes("Plan") || planName.includes("Subscription") ? `${planName}` : `${planName} Plan Subscription`,
@@ -346,7 +351,9 @@ function BillingContent() {
       baseAmount: basePrice,
       currency: matchedPlan?.currency || "INR",
       features: planFeatures,
-      gstRate: gstRate
+      gstRate: gstRate,
+      gstEnabled,
+      gstTaxType,
     })
 
     setIsSummaryModalOpen(true)

@@ -10,7 +10,7 @@ import BrandChannelRow from '@/components/BrandChannelIcons';
 import { mapDbPlanToCard } from '@/lib/utils/pricingMapper';
 import api from '@/lib/api';
 
-function PlanCardItem({ plan, onPlanClick, billing, gstRate = 18 }) {
+function PlanCardItem({ plan, onPlanClick, billing, gstRate = 18, gstEnabled = true, gstTaxType = 'exclusive' }) {
   const isBusiness = plan.featured || plan.key === 'business';
   const isEnterprise = plan.key === 'enterprise' || (plan.priceMonthly <= 0 && plan.key !== 'free');
   const isFree = plan.key === 'free';
@@ -20,10 +20,17 @@ function PlanCardItem({ plan, onPlanClick, billing, gstRate = 18 }) {
     ? plan.displayPriceYearly
     : plan.displayPrice;
 
+  const isInclusive = gstTaxType === 'inclusive';
+  const gstSuffix = !gstEnabled || gstRate <= 0
+    ? 'no extra GST'
+    : isInclusive
+    ? `incl. ${gstRate}% GST`
+    : `+ ${gstRate}% GST`;
+
   const gstPrice = billing === 'annual' && plan.priceYearlyGst > 0
-    ? `₹${plan.priceYearlyGst.toLocaleString('en-IN')}/mo incl. ${gstRate}% GST`
+    ? `₹${plan.priceYearlyGst.toLocaleString('en-IN')}/mo (${gstSuffix})`
     : plan.priceMonthlyGst > 0
-    ? `₹${plan.priceMonthlyGst.toLocaleString('en-IN')}/mo incl. ${gstRate}% GST`
+    ? `₹${plan.priceMonthlyGst.toLocaleString('en-IN')}/mo (${gstSuffix})`
     : null;
 
   const billingNote = plan.priceMonthly > 0
@@ -182,7 +189,9 @@ export default function PricingSectionNew() {
   const dbPlans = Array.isArray(pricingData?.plans) ? pricingData.plans : [];
   const activePlans = dbPlans.map(mapDbPlanToCard);
   const freeRawPlan = dbPlans.find((p) => (p.key || p.name || '').toLowerCase() === 'free');
-  const gstRate = pricingData?.gst_rate ?? 18;
+  const gstEnabled = pricingData?.gst_enabled !== false;
+  const gstRate = gstEnabled ? (pricingData?.gst_rate ?? 18) : 0;
+  const gstTaxType = String(pricingData?.gst_tax_type || 'exclusive').toLowerCase();
 
   return (
     <section
@@ -246,7 +255,13 @@ export default function PricingSectionNew() {
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-200 text-xs font-medium shadow-[0_0_12px_rgba(168,85,247,0.15)]">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span>All plans include {gstRate}% GST</span>
+            <span>
+              {!gstEnabled || gstRate <= 0
+                ? 'No extra GST added at checkout'
+                : gstTaxType === 'inclusive'
+                ? `All plans include ${gstRate}% GST`
+                : `All plans + ${gstRate}% GST`}
+            </span>
           </div>
         </div>
 
@@ -320,6 +335,8 @@ export default function PricingSectionNew() {
                     plan={plan}
                     billing={billing}
                     gstRate={gstRate}
+                    gstEnabled={gstEnabled}
+                    gstTaxType={gstTaxType}
                     onPlanClick={handlePlanClick}
                   />
                 ))}
@@ -332,6 +349,8 @@ export default function PricingSectionNew() {
           billing={billing}
           dbPlans={dbPlans}
           gstRate={gstRate}
+          gstEnabled={gstEnabled}
+          gstTaxType={gstTaxType}
           loading={loading}
           error={error}
         />

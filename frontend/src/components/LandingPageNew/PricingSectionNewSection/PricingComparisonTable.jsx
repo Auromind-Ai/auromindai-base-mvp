@@ -129,6 +129,8 @@ export default function PricingComparisonTable({
   billing = 'annual',
   dbPlans = [],
   gstRate = 18,
+  gstEnabled = true,
+  gstTaxType = 'exclusive',
   loading = false,
   error = null,
 }) {
@@ -208,7 +210,13 @@ export default function PricingComparisonTable({
           </h2>
           <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-zinc-400 max-w-xl">
             Detailed side-by-side feature matrix synced with live plan entitlements.{' '}
-            <span className="text-purple-300 font-medium">All plans include {gstRate}% GST.</span>
+            <span className="text-purple-300 font-medium">
+              {!gstEnabled || gstRate <= 0
+                ? 'No extra GST added at checkout.'
+                : gstTaxType === 'inclusive'
+                ? `All plans include ${gstRate}% GST.`
+                : `All plans + ${gstRate}% GST.`}
+            </span>
           </p>
         </div>
 

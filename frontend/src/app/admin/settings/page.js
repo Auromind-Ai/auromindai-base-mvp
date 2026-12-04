@@ -259,6 +259,9 @@ export default function SettingsPage() {
     supplier_gstin: "33ABCDE1234F1Z5",
     supplier_address: "123, FinTech Hub, Chennai, Tamil Nadu - 600001, India",
     invoice_prefix: "AUR",
+    gst_rate: 18.0,
+    gst_enabled: true,
+    gst_tax_type: "exclusive",
   })
   
   const [loading, setLoading] = useState(true)
@@ -802,6 +805,81 @@ export default function SettingsPage() {
                       <Plus className="w-4 h-4" />
                       + Add New Plan
                     </button>
+                  </div>
+
+                  {/* GST Billing Toggle Card */}
+                  <div className="mb-6 p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <h4 className="text-sm font-bold text-white">Checkout GST Configuration</h4>
+                        <p className="text-xs text-gray-400">
+                          Control whether GST is added on top of plan &amp; wallet prices during billing, or already included in your prices.
+                        </p>
+                      </div>
+                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
+                        settings.gst_enabled === false
+                          ? "bg-red-500/15 text-red-300 border border-red-500/30"
+                          : settings.gst_tax_type === "inclusive"
+                          ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                          : "bg-indigo-500/15 text-indigo-300 border border-indigo-500/30"
+                      }`}>
+                        {settings.gst_enabled === false
+                          ? "GST Disabled (0%)"
+                          : settings.gst_tax_type === "inclusive"
+                          ? "Inclusive (No Extra GST Added)"
+                          : `Exclusive (+${settings.gst_rate ?? 18}% GST Added)`}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="flex items-center justify-between p-3.5 bg-[#050505] border border-white/10 rounded-xl">
+                        <div className="pr-3">
+                          <p className="text-xs font-semibold text-white">Enable GST</p>
+                          <p className="text-[10px] text-gray-500">Turn OFF for 0% GST</p>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                          <input
+                            type="checkbox"
+                            checked={settings.gst_enabled !== false}
+                            onChange={(e) => handleInputChange("gst_enabled", e.target.checked)}
+                            className="sr-only peer"
+                          />
+                          <div className="w-9 h-5 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </label>
+                      </div>
+
+                      <div className="flex items-center justify-between p-3.5 bg-[#050505] border border-white/10 rounded-xl">
+                        <div className="pr-3">
+                          <p className="text-xs font-semibold text-white">Add Extra GST at Checkout</p>
+                          <p className="text-[10px] text-gray-500">OFF = GST already included in price</p>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                          <input
+                            type="checkbox"
+                            disabled={settings.gst_enabled === false}
+                            checked={settings.gst_enabled !== false && (settings.gst_tax_type || "exclusive") === "exclusive"}
+                            onChange={(e) => handleInputChange("gst_tax_type", e.target.checked ? "exclusive" : "inclusive")}
+                            className="sr-only peer"
+                          />
+                          <div className="w-9 h-5 bg-white/10 peer-disabled:opacity-40 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </label>
+                      </div>
+
+                      <div className="p-3.5 bg-[#050505] border border-white/10 rounded-xl flex items-center justify-between gap-3">
+                        <div>
+                          <p className="text-xs font-semibold text-white">GST Rate (%)</p>
+                          <p className="text-[10px] text-gray-500">Click Save Changes to apply</p>
+                        </div>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={settings.gst_rate ?? 18}
+                          onChange={(e) => handleInputChange("gst_rate", parseFloat(e.target.value) || 0)}
+                          className="w-20 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white text-right focus:border-indigo-500 outline-none"
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   {/* Add Plan Modal */}

@@ -74,6 +74,8 @@ class WCCRechargePreviewResponse(BaseModel):
     taxable_amount: Decimal
     gst_rate: Decimal
     gst_enabled: bool
+    gst_tax_type: Optional[str] = "exclusive"
+    tax_inclusive: Optional[bool] = False
     gst_amount: Decimal
     cgst: Decimal
     sgst: Decimal

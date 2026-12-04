@@ -242,14 +242,14 @@ export default function GstSettingsTab({ setError, setSuccess, setActionLoading 
               </div>
 
               <div>
-                <label className="block text-[11px] text-gray-400 font-semibold mb-1.5">Tax Type</label>
+                <label className="block text-[11px] text-gray-400 font-semibold mb-1.5">GST Mode (Checkout)</label>
                 <select
                   value={settings.gst_tax_type}
                   onChange={(e) => setSettings({ ...settings, gst_tax_type: e.target.value })}
                   className="w-full bg-[#070709] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition"
                 >
-                  <option value="exclusive">Exclusive</option>
-                  <option value="inclusive">Inclusive</option>
+                  <option value="inclusive">Inclusive (Already in price — No extra GST added)</option>
+                  <option value="exclusive">Exclusive (Add extra GST on top)</option>
                 </select>
               </div>
             </div>
@@ -257,7 +257,7 @@ export default function GstSettingsTab({ setError, setSuccess, setActionLoading 
             <div className="flex items-center justify-between p-3.5 bg-white/[0.02] border border-white/[0.04] rounded-2xl">
               <div>
                 <p className="text-xs font-semibold text-white">Enable GST Calculations</p>
-                <p className="text-[10px] text-gray-500">Inject GST calculations on checkout and generate PDF invoices</p>
+                <p className="text-[10px] text-gray-500">Turn OFF to disable GST completely on all checkouts &amp; invoices (0% GST)</p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
                 <input
@@ -267,6 +267,28 @@ export default function GstSettingsTab({ setError, setSuccess, setActionLoading 
                   className="sr-only peer"
                 />
                 <div className="w-9 h-5 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+              </label>
+            </div>
+
+            <div className="flex items-center justify-between p-3.5 bg-white/[0.02] border border-white/[0.04] rounded-2xl">
+              <div>
+                <p className="text-xs font-semibold text-white">Add Extra GST on Top of Price</p>
+                <p className="text-[10px] text-gray-500">Turn OFF when plan/pack amounts already include GST so extra GST is not added during billing</p>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  disabled={!settings.gst_enabled}
+                  checked={settings.gst_enabled && settings.gst_tax_type === "exclusive"}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      gst_tax_type: e.target.checked ? "exclusive" : "inclusive",
+                    })
+                  }
+                  className="sr-only peer"
+                />
+                <div className="w-9 h-5 bg-white/10 peer-disabled:opacity-40 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
               </label>
             </div>
 
@@ -309,17 +331,29 @@ export default function GstSettingsTab({ setError, setSuccess, setActionLoading 
               </div>
               <div className="flex justify-between">
                 <span>Applied Tax Rate:</span>
-                <span className="text-white">{settings.gst_rate}%</span>
+                <span className="text-white">{settings.gst_enabled ? `${settings.gst_rate}%` : "0% (Disabled)"}</span>
               </div>
               <div className="flex justify-between">
                 <span>Pricing Mode:</span>
-                <span className="text-white uppercase">{settings.gst_tax_type}</span>
+                <span className="text-white uppercase">{settings.gst_enabled ? settings.gst_tax_type : "DISABLED"}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>₹1,000 Checkout Total:</span>
+                <span className="text-emerald-400 font-semibold">
+                  {settings.gst_enabled && settings.gst_tax_type === "exclusive"
+                    ? `₹${(1000 * (1 + (parseFloat(settings.gst_rate) || 0) / 100)).toFixed(2)}`
+                    : "₹1,000.00"}
+                </span>
               </div>
             </div>
           </div>
 
           <div className="bg-white/[0.02] border border-white/[0.04] p-3 rounded-xl text-[10px] text-gray-500 mt-4">
-            GST calculates <strong>CGST + SGST</strong> for Intra-state orders, and <strong>IGST</strong> for Inter-state orders in India automatically. Exports are zero-rated.
+            {!settings.gst_enabled
+              ? "GST is turned OFF: 0% GST is applied across all plans, wallet recharges, and invoices."
+              : settings.gst_tax_type === "inclusive"
+              ? "Inclusive mode: No extra GST is added at checkout. GST is extracted from the price on tax invoices."
+              : "Exclusive mode: Extra GST (CGST + SGST intra-state, IGST inter-state) is added on top of the price at checkout."}
           </div>
         </div>
 
