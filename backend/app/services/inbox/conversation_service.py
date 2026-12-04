@@ -301,6 +301,15 @@ class ConversationService:
                 .all()
             )
             last_msg_map = {row[0]: row[1] for row in latest_messages}
+            last_user_msg_map = dict(
+                db.query(Message.conversation_id, func.max(Message.timestamp))
+                .filter(
+                    Message.conversation_id.in_(conv_ids),
+                    Message.sender_type == SenderType.USER,
+                )
+                .group_by(Message.conversation_id)
+                .all()
+            )
 
             # Enrich contact_name from Lead if conversation contact_name is missing or purely numeric
             lead_names = dict(
@@ -337,6 +346,7 @@ class ConversationService:
                 c.__dict__['unread_count'] = unread_counts.get(c.id, 0)
                 c.__dict__['last_message'] = last_msg_map.get(c.id, '')
                 c.__dict__['last_message_text'] = last_msg_map.get(c.id, '')
+                c.__dict__['last_user_message_at'] = last_user_msg_map.get(c.id)
 
                 curr_name = getattr(c, 'contact_name', None)
                 is_numeric = curr_name and curr_name.strip().lstrip('+').isdigit()

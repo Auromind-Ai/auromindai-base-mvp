@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { getToken, setAdminBackup } from "@/lib/auth";
 import { useRouter, useParams } from "next/navigation";
-import { Users, CheckCircle, Mail, ExternalLink, Loader2 } from "lucide-react";
+import { Users, CheckCircle, Mail, ExternalLink, Loader2, Search, X } from "lucide-react";
 import api from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
 
@@ -19,6 +19,7 @@ export default function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [impersonating, setImpersonating] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const decodeJwt = (token) => {
@@ -82,6 +83,18 @@ export default function UsersPage() {
   const activeUsers = users.filter((u) => u.is_active)?.length || 0;
   const totalUsers = users.length;
 
+  const filteredUsers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter((user) => {
+      const name = (user.full_name || user.first_name || "").toLowerCase();
+      const email = (user.email || "").toLowerCase();
+      const role = (user.role || "user").toLowerCase();
+      const status = user.is_active ? "active" : "inactive";
+      return name.includes(q) || email.includes(q) || role.includes(q) || status.includes(q);
+    });
+  }, [users, searchQuery]);
+
   return (
     <div className="h-full w-full p-8">
       <div className="max-w-7xl mx-auto">
@@ -114,9 +127,39 @@ export default function UsersPage() {
             </div>
 
             <div className="bg-[#0f0f0f] border border-white/10 rounded-xl p-6">
-              <h2 className="text-xl font-semibold text-white mb-6">User List</h2>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                <h2 className="text-xl font-semibold text-white">
+                  User List
+                  {searchQuery.trim() && (
+                    <span className="ml-2 text-sm font-normal text-gray-400">
+                      ({filteredUsers.length} of {users.length})
+                    </span>
+                  )}
+                </h2>
 
-              {users.length > 0 ? (
+                <div className="relative w-full sm:w-80">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" size={16} />
+                  <input
+                    type="text"
+                    placeholder="Search by name, email, or role..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full h-10 pl-10 pr-9 rounded-xl border border-white/10 bg-[#0e0e12] text-sm text-white placeholder-white/40 focus:outline-none focus:border-indigo-500 transition"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      aria-label="Clear search"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition"
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {filteredUsers.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
@@ -130,7 +173,7 @@ export default function UsersPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {users.map((user) => (
+                      {filteredUsers.map((user) => (
                         <tr key={user.id} className="border-b border-white/5 hover:bg-white/5 transition">
                           <td className="py-4 px-4 text-white">{user.full_name || user.first_name || "N/A"}</td>
                           <td className="py-4 px-4 text-gray-300">{user.email}</td>
@@ -177,7 +220,9 @@ export default function UsersPage() {
                 </div>
               ) : (
                 <div className="text-center py-12">
-                  <p className="text-gray-400">No users found</p>
+                  <p className="text-gray-400">
+                    {searchQuery.trim() ? `No users matching "${searchQuery}"` : "No users found"}
+                  </p>
                 </div>
               )}
             </div>
