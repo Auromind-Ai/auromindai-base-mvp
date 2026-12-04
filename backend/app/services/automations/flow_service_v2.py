@@ -1268,7 +1268,7 @@ class FlowServiceV2:
             from app.models.ai_agent import AIAgent
             from app.services.ai.agent_executor import execute_agent_conversation
             from app.services.inbox.message_service import MessageService
-            from app.models.conversation import Message, SenderType
+            from app.models.message import Message, SenderType
             from app.models.ai_action import Lead
             from datetime import datetime, timezone
 
