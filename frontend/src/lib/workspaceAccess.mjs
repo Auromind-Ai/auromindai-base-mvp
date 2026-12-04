@@ -35,9 +35,6 @@ export function isWorkspacePageAllowed(pathname, hasPermission, isPlatformAdmin 
   if (!routeSection) {
     return true;
   }
-  if (routeSection === 'ai-agents') {
-    return isPlatformAdmin;
-  }
   if (routeSection === 'settings') {
     return hasPermission('settings.general') || hasPermission('settings.notifications');
   }

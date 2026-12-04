@@ -101,7 +101,7 @@ export default function HowItWorks() {
   const activeItem = steps[currentStep];
 
   return (
-    <section id="process" className="bg-[#03020A] py-24 sm:py-32 relative overflow-hidden font-sans border-b border-white/[0.04]">
+    <section id="process" className="bg-[#03020A] py-16 md:py-12 relative overflow-hidden font-sans border-b border-white/[0.04]">
       {/* Dynamic Background Glow changing according to step accent color */}
       <div className="pointer-events-none absolute inset-0 transition-all duration-1000 ease-in-out -z-10">
         <div 
@@ -116,21 +116,21 @@ export default function HowItWorks() {
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         
         {/* Section Header */}
-        <div className="max-w-3xl mx-auto text-center mb-16 sm:mb-20">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-gradient-to-b from-[#814AC8]/40 to-[#221253]/40 px-4 py-1.5 text-xs font-medium text-white tracking-wider uppercase mb-5">
+        <div className="max-w-3xl mx-auto text-center mb-10 md:mb-7">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-gradient-to-b from-[#814AC8]/40 to-[#221253]/40 px-4 py-1.5 text-xs font-medium text-white tracking-wider uppercase mb-3">
             <Activity size={12} className="text-white animate-pulse" />
             SEAMLESS CUSTOMER ENGAGEMENT
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white tracking-tight leading-tight">
             Turn Every Inquiry Into an Instant Sale.
           </h2>
-          <p className="mt-4 text-base sm:text-lg text-zinc-400 max-w-xl mx-auto leading-relaxed">
+          <p className="mt-2.5 text-base sm:text-lg text-zinc-400 max-w-xl mx-auto leading-relaxed">
             Instantly reply, capture high-intent leads, and automate conversions around the clock.
           </p>
         </div>
 
         {/* Timeline / Progress Tabs */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-16 sm:mb-24 max-w-4xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10 md:mb-7 max-w-4xl mx-auto">
           {steps.map((s, i) => {
             const isActive = i === currentStep;
             return (
@@ -139,7 +139,7 @@ export default function HowItWorks() {
                 onClick={() => {
                   setCurrentStep(i);
                 }}
-                className={`text-left p-5 rounded-2xl border transition-all duration-300 relative group overflow-hidden ${
+                className={`text-left p-4 md:p-3.5 rounded-2xl border transition-all duration-300 relative group overflow-hidden ${
                   isActive
                     ? 'bg-white/[0.03] border-white/15 shadow-xl'
                     : 'bg-transparent border-white/[0.04] hover:bg-white/[0.01] hover:border-white/10'
@@ -185,7 +185,7 @@ export default function HowItWorks() {
         </div>
 
         {/* Dynamic Display Layout */}
-        <div className="relative min-h-[500px] md:min-h-[420px] flex items-center bg-[#090812]/50 border border-white/[0.06] rounded-[2.5rem] p-6 sm:p-8 md:p-12 lg:p-16 backdrop-blur-xl shadow-2xl">
+        <div className="relative min-h-[460px] md:min-h-[340px] flex items-center bg-[#090812]/50 border border-white/[0.06] rounded-[2.5rem] p-6 sm:p-8 md:p-8 lg:p-9 backdrop-blur-xl shadow-2xl">
           <AnimatePresence mode="wait">
             <motion.div
               key={currentStep}
@@ -193,12 +193,12 @@ export default function HowItWorks() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.45, ease: 'easeInOut' }}
-              className="w-full grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-16 items-center"
+              className="w-full grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center"
             >
               {/* Image */}
               {/* Image Container with proper md:col-span-6 grid layout */}
               <div
-                className="md:col-span-6 relative mx-auto w-full max-w-[320px] md:max-w-[460px] xl:max-w-[540px] h-[240px] md:h-[340px] xl:h-[400px] rounded-3xl overflow-hidden border border-white/10 bg-white/[0.03] shadow-[0_30px_80px_rgba(0,0,0,0.55)] group cursor-pointer"
+                className="md:col-span-6 relative mx-auto w-full max-w-[320px] md:max-w-[440px] xl:max-w-[500px] h-[240px] md:h-[300px] xl:h-[320px] rounded-3xl overflow-hidden border border-white/10 bg-white/[0.03] shadow-[0_30px_80px_rgba(0,0,0,0.55)] group cursor-pointer"
               >
                 <Image
                   src={activeItem.image}
@@ -216,22 +216,22 @@ export default function HowItWorks() {
               </div>
 
               {/* Right Side: Copy Panel */}
-              <div className="md:col-span-6 space-y-6">
+              <div className="md:col-span-6 space-y-4">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white/[0.03] border border-white/[0.08] text-xs font-semibold text-zinc-300">
                   {activeItem.icon}
                   <span>Phase {activeItem.step}</span>
                 </div>
 
-                <h3 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight leading-tight min-h-[4rem] flex items-center">
+                <h3 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight leading-tight min-h-[3.5rem] flex items-center">
                   {activeItem.detailTitle || activeItem.title}
                 </h3>
 
-                <p className="text-base sm:text-lg text-zinc-400 leading-relaxed font-normal min-h-[3.5rem] flex items-center">
+                <p className="text-base sm:text-lg text-zinc-400 leading-relaxed font-normal min-h-[3rem] flex items-center">
                   {activeItem.description}
                 </p>
 
                 {/* Features List */}
-                <div className="pt-4 border-t border-white/[0.06] space-y-3.5">
+                <div className="pt-3 border-t border-white/[0.06] space-y-2.5">
                   <p className="text-sm font-bold tracking-wider text-white uppercase">
                     Capabilities Included
                   </p>

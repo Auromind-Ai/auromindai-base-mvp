@@ -39,7 +39,7 @@ export default function ConversationsPage() {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">Conversations</h1>
+          <h1 className="text-3xl text-white mb-2">Conversations</h1>
           <p className="text-gray-400">Monitor and manage platform conversations</p>
         </div>
 
@@ -145,7 +145,7 @@ function StatCard({ icon: Icon, label, value }) {
         <Icon className="text-indigo-400" size={24} />
       </div>
       <p className="text-gray-400 text-sm mb-2">{label}</p>
-      <p className="text-white text-2xl font-bold">{value}</p>
+      <p className="text-white text-2xl">{value}</p>
     </div>
   )
 }

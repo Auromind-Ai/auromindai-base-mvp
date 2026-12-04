@@ -18,11 +18,14 @@ import {
   LayoutAnimation,
   UIManager,
   Pressable,
+  Keyboard,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import Svg, {
   Circle,
   Path,
@@ -33,6 +36,7 @@ import Svg, {
   RadialGradient,
   Line,
   G,
+  ClipPath,
 } from 'react-native-svg';
 import {
   Search,
@@ -68,6 +72,31 @@ export interface ConversationItem {
   time: string;
   unread: boolean;
   status: 'open' | 'unread' | 'closed';
+}
+
+// Default Lead Avatar (when no profile picture is available)
+function DefaultLeadAvatar({ size = 58 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 48 48">
+      <Defs>
+        <SvgLinearGradient id="defaultAvatarGrad" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0%" stopColor="#6E5FD6" />
+          <Stop offset="100%" stopColor="#4E43A8" />
+        </SvgLinearGradient>
+        <ClipPath id="defaultAvatarClip">
+          <Circle cx="24" cy="24" r="24" />
+        </ClipPath>
+      </Defs>
+      <Circle cx="24" cy="24" r="24" fill="url(#defaultAvatarGrad)" />
+      <G clipPath="url(#defaultAvatarClip)">
+        <Circle cx="24" cy="18.5" r="8.2" fill="#FFFFFF" />
+        <Path
+          d="M6.5 49 C6.5 35.5 14.5 29.5 24 29.5 C33.5 29.5 41.5 35.5 41.5 49 Z"
+          fill="#FFFFFF"
+        />
+      </G>
+    </Svg>
+  );
 }
 
 // WhatsApp Icon
@@ -125,14 +154,28 @@ function TwilioIcon({ size = 18 }: { size?: number }) {
   );
 }
 
-// All (4-Square Grid) Icon matching Design Image 2
+// All (3-Person Group) Icon matching Design Image
 function AllGridIcon({ size = 34 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Rect x="2" y="2" width="9" height="9" rx="2.6" fill="#FFFFFF" />
-      <Rect x="13" y="2" width="9" height="9" rx="2.6" fill="#FFFFFF" />
-      <Rect x="2" y="13" width="9" height="9" rx="2.6" fill="#FFFFFF" />
-      <Rect x="13" y="13" width="9" height="9" rx="2.6" fill="#FFFFFF" />
+      {/* Center person (in front) */}
+      <Circle cx="12" cy="6.8" r="2.8" fill="#FFFFFF" />
+      <Path
+        d="M6.6 18.2C6.6 14.2 8.9 11.0 12 11.0C15.1 11.0 17.4 14.2 17.4 18.2V19.0C17.4 19.55 16.95 20.0 16.4 20.0H7.6C7.05 20.0 6.6 19.55 6.6 19.0V18.2Z"
+        fill="#FFFFFF"
+      />
+      {/* Left person (behind) */}
+      <Circle cx="5.4" cy="8.6" r="2.1" fill="#FFFFFF" />
+      <Path
+        d="M1.6 17.2C1.6 14.2 3.3 12.0 5.5 12.0C6.2 12.0 6.85 12.22 7.4 12.6C6.15 13.95 5.4 15.85 5.4 18.0V18.5H2.4C1.96 18.5 1.6 18.14 1.6 17.7V17.2Z"
+        fill="#FFFFFF"
+      />
+      {/* Right person (behind) */}
+      <Circle cx="18.6" cy="8.6" r="2.1" fill="#FFFFFF" />
+      <Path
+        d="M22.4 17.2C22.4 14.2 20.7 12.0 18.5 12.0C17.8 12.0 17.15 12.22 16.6 12.6C17.85 13.95 18.6 15.85 18.6 18.0V18.5H21.6C22.04 18.5 22.4 18.14 22.4 17.7V17.2Z"
+        fill="#FFFFFF"
+      />
     </Svg>
   );
 }
@@ -259,10 +302,8 @@ function ChannelCategoryPill({
     }).start();
   };
 
-  const pillWidth = isSmallDevice ? 64 : 70;
-  const pillHeight = isSmallDevice ? 21 : 24;
-  const pillRadius = isSmallDevice ? 9 : 10;
-  const iconWrapperHeight = isSmallDevice ? 34 : 38;
+  const pillWidth = isSmallDevice ? 56 : 62;
+  const iconWrapperHeight = isSmallDevice ? 27 : 31;
 
   return (
     <TouchableOpacity
@@ -273,71 +314,25 @@ function ChannelCategoryPill({
       style={styles.channelCategoryTouchable}
     >
       <Animated.View style={[{ transform: [{ scale: scaleAnim }] }, styles.channelCategoryItem]}>
-        {/* Outer pill wrapper that holds the pill backdrop and the taller icon */}
+        {/* Wrapper that holds the icon and notification badge */}
         <View
           style={[
             styles.channelPillCardWrapper,
             { width: pillWidth, height: iconWrapperHeight },
           ]}
         >
-          {/* Glass Pill Backdrop (Decreased height and smaller border radius) */}
-          <View
-            style={[
-              styles.channelGlassCapsule,
-              {
-                width: pillWidth,
-                height: pillHeight,
-                borderRadius: pillRadius,
-                borderWidth: isSelected ? 1.5 : 1.2,
-                borderColor: isSelected
-                  ? '#FFFFFF'
-                  : isDark
-                  ? 'rgba(175, 165, 255, 0.32)'
-                  : 'rgba(255, 255, 255, 0.40)',
-              },
-            ]}
-          >
-            {/* Background gradient matching the top section overall gradient */}
-            <View
-              style={[
-                StyleSheet.absoluteFill,
-                { borderRadius: pillRadius, overflow: 'hidden' },
-              ]}
-            >
-              <LinearGradient
-                colors={
-                  isSelected
-                    ? isDark
-                      ? ['rgba(210, 200, 255, 0.52)', 'rgba(135, 120, 250, 0.42)', 'rgba(75, 65, 190, 0.50)']
-                      : ['rgba(242, 238, 255, 0.68)', 'rgba(185, 175, 255, 0.48)', 'rgba(135, 125, 225, 0.42)']
-                    : isDark
-                    ? ['rgba(152, 142, 255, 0.32)', 'rgba(90, 80, 205, 0.26)', 'rgba(45, 40, 115, 0.45)']
-                    : ['rgba(220, 215, 255, 0.42)', 'rgba(155, 145, 230, 0.32)', 'rgba(100, 95, 175, 0.38)']
-                }
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                style={StyleSheet.absoluteFill}
-              />
-              {/* Top Gloss Highlight Sheen */}
-              <View
-                style={[
-                  styles.channelGlassSheen,
-                  {
-                    borderTopLeftRadius: pillRadius - 2,
-                    borderTopRightRadius: pillRadius - 2,
-                  },
-                ]}
-              />
-            </View>
-          </View>
-
-          {/* Logo extending above the top of the pill container */}
+          {/* Channel Logo */}
           <View style={styles.channelIconWrapper}>
             {renderIcon()}
 
             {/* Notification Badge if count > 0 */}
             {count > 0 && (
-              <View style={styles.channelCountBadge}>
+              <View
+                style={[
+                  styles.channelCountBadge,
+                  { borderColor: isDark ? '#272963' : '#6F6CB5' },
+                ]}
+              >
                 <Text style={styles.channelCountBadgeText}>
                   {count > 99 ? '99+' : count}
                 </Text>
@@ -348,6 +343,7 @@ function ChannelCategoryPill({
 
         {/* Category Label */}
         <Text
+          numberOfLines={1}
           style={[
             styles.channelCategoryLabel,
             isSmallDevice && styles.channelCategoryLabelSmall,
@@ -620,6 +616,7 @@ export default function OmniInboxScreen() {
   };
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchActive, setIsSearchActive] = useState(false);
+  const touchedSearchRef = React.useRef(false);
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [showAddLeadModal, setShowAddLeadModal] = useState(false);
   const [createdLeadSuccess, setCreatedLeadSuccess] = useState<{ name: string } | null>(null);
@@ -634,6 +631,17 @@ export default function OmniInboxScreen() {
     twilio: 0,
     open: 0,
     unread: 0,
+  });
+  const [channelUnreadCounts, setChannelUnreadCounts] = useState<{
+    all: number;
+    whatsapp: number;
+    instagram: number;
+    twilio: number;
+  }>({
+    all: 0,
+    whatsapp: 0,
+    instagram: 0,
+    twilio: 0,
   });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -704,6 +712,14 @@ export default function OmniInboxScreen() {
           twilio: twCounts?.all ?? 0,
         });
       }
+      if (allCounts || waCounts || igCounts || twCounts) {
+        setChannelUnreadCounts({
+          all: allCounts?.unread ?? 0,
+          whatsapp: waCounts?.unread ?? 0,
+          instagram: igCounts?.unread ?? 0,
+          twilio: twCounts?.unread ?? 0,
+        });
+      }
 
       if (Array.isArray(convs)) {
         const mapped: ConversationItem[] = convs.map((c: BackendConversation, idx: number) => {
@@ -762,7 +778,7 @@ export default function OmniInboxScreen() {
     }
   });
 
-  const channelCounts = counts;
+  const channelCounts = channelUnreadCounts;
 
   const filteredConversations = useMemo(() => {
     return serverConversations.filter((item) => {
@@ -799,7 +815,18 @@ export default function OmniInboxScreen() {
   };
 
   return (
-    <View style={[styles.screenContainer, { backgroundColor: isDark ? '#0A1023' : '#EEEEF5' }]}>
+    <View
+      style={[styles.screenContainer, { backgroundColor: isDark ? '#0A1023' : '#EEEEF5' }]}
+      onTouchStart={() => {
+        if (!isSearchActive) return;
+        if (touchedSearchRef.current) {
+          touchedSearchRef.current = false;
+          return;
+        }
+        Keyboard.dismiss();
+        setIsSearchActive(false);
+      }}
+    >
       <StatusBar style="light" />
 
       {/* TOP HEADER SECTION */}
@@ -867,9 +894,12 @@ export default function OmniInboxScreen() {
                   isSearchActive && styles.glassActionActive,
                 ]}
                 activeOpacity={0.75}
-                onPress={() => setIsSearchActive(!isSearchActive)}
+                onPressIn={() => {
+                  touchedSearchRef.current = true;
+                }}
+                onPress={() => setIsSearchActive((prev) => !prev)}
               >
-                <Search size={20} color="#FFFFFF" strokeWidth={2.2} />
+                <Search size={17} color="#FFFFFF" strokeWidth={2.1} />
               </TouchableOpacity>
 
               {/* Add New Lead Glass Button */}
@@ -883,7 +913,7 @@ export default function OmniInboxScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Add New Lead"
               >
-                <Plus size={20} color="#FFFFFF" strokeWidth={2.4} />
+                <Plus size={17} color="#FFFFFF" strokeWidth={2.2} />
               </TouchableOpacity>
             </View>
           </View>
@@ -891,6 +921,9 @@ export default function OmniInboxScreen() {
           {/* Expandable Search Input (if active) */}
           {isSearchActive && (
             <View
+              onTouchStart={() => {
+                touchedSearchRef.current = true;
+              }}
               style={[
                 styles.searchBarWrapper,
                 {
@@ -932,7 +965,7 @@ export default function OmniInboxScreen() {
                 onPress={() => handleSelectChannel('all')}
                 isDark={isDark}
                 isSmallDevice={isSmallDevice}
-                renderIcon={() => <AllGridIcon size={isSmallDevice ? 30 : 34} />}
+                renderIcon={() => <AllGridIcon size={isSmallDevice ? 24 : 26} />}
               />
 
               {/* 2. WhatsApp */}
@@ -944,7 +977,7 @@ export default function OmniInboxScreen() {
                 onPress={() => handleSelectChannel(selectedChannel === 'whatsapp' ? 'all' : 'whatsapp')}
                 isDark={isDark}
                 isSmallDevice={isSmallDevice}
-                renderIcon={() => <WhatsAppChannelIcon size={isSmallDevice ? 34 : 38} />}
+                renderIcon={() => <WhatsAppChannelIcon size={isSmallDevice ? 26 : 30} />}
               />
 
               {/* 3. Instagram */}
@@ -956,7 +989,7 @@ export default function OmniInboxScreen() {
                 onPress={() => handleSelectChannel(selectedChannel === 'instagram' ? 'all' : 'instagram')}
                 isDark={isDark}
                 isSmallDevice={isSmallDevice}
-                renderIcon={() => <InstagramChannelIcon size={isSmallDevice ? 34 : 38} />}
+                renderIcon={() => <InstagramChannelIcon size={isSmallDevice ? 26 : 30} />}
               />
 
               {/* 4. Twilio */}
@@ -968,7 +1001,7 @@ export default function OmniInboxScreen() {
                 onPress={() => handleSelectChannel(selectedChannel === 'twilio' ? 'all' : 'twilio')}
                 isDark={isDark}
                 isSmallDevice={isSmallDevice}
-                renderIcon={() => <TwilioChannelIcon size={isSmallDevice ? 34 : 38} />}
+                renderIcon={() => <TwilioChannelIcon size={isSmallDevice ? 26 : 30} />}
               />
             </View>
             
@@ -1175,18 +1208,10 @@ export default function OmniInboxScreen() {
                     <View
                       style={[
                         styles.avatarFallback,
-                        { backgroundColor: item.avatarBg },
                         isSmallDevice && styles.avatarFallbackSmall,
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.avatarFallbackText,
-                          isSmallDevice && styles.avatarFallbackTextSmall,
-                        ]}
-                      >
-                        {item.avatarInitials}
-                      </Text>
+                      <DefaultLeadAvatar size={isSmallDevice ? 46 : 58} />
                     </View>
                   )}
 
@@ -1698,12 +1723,12 @@ const styles = StyleSheet.create({
   headerActionsGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
   glassActionButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1746,14 +1771,15 @@ const styles = StyleSheet.create({
   /* CHANNEL CATEGORIES (REDESIGN - IMAGE 2 PATTERN) */
   channelCategoriesContainer: {
     position: 'relative',
-    marginTop: 16,
-    marginBottom: 4,
-    paddingHorizontal: 2,
+    marginTop: 4,
+    marginBottom: 0,
+    paddingHorizontal: 4,
   },
   channelCategoriesRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: 4,
   },
   channelCategoryTouchable: {
     flex: 1,
@@ -1770,23 +1796,23 @@ const styles = StyleSheet.create({
   channelGlassCapsule: {
     position: 'absolute',
     bottom: 0,
-    borderWidth: 1.2,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'visible',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 5,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    elevation: 2,
   },
   channelGlassSheen: {
     position: 'absolute',
     top: 1,
-    left: 4,
-    right: 4,
-    height: '42%',
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    left: 6,
+    right: 6,
+    height: '44%',
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
   },
   channelIconWrapper: {
     position: 'absolute',
@@ -1797,53 +1823,56 @@ const styles = StyleSheet.create({
   },
   channelCountBadge: {
     position: 'absolute',
-    top: -4,
-    right: -6,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#5275F7',
+    top: -3,
+    right: -5,
+    minWidth: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: '#EF4444',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 3,
-    borderWidth: 1.5,
-    borderColor: '#292B6B',
+    borderWidth: 1.2,
+    borderColor: '#272963',
     zIndex: 10,
   },
   channelCountBadgeText: {
     color: '#FFFFFF',
-    fontSize: 9.5,
+    fontSize: 8.5,
     fontFamily: Fonts.medium,
-    fontWeight: '700',
-    lineHeight: 12,
+    fontWeight: '500',
+    lineHeight: 10,
   },
   channelCategoryLabel: {
-    marginTop: 7,
-    fontSize: 12.5,
-    fontFamily: Fonts.medium,
+    marginTop: 3,
+    fontSize: 11,
+    fontFamily: Fonts.regular,
     textAlign: 'center',
+    letterSpacing: 0.1,
   },
   channelCategoryLabelSmall: {
-    fontSize: 11.5,
-    marginTop: 6,
+    fontSize: 10.5,
+    marginTop: 2,
   },
   channelCategoryLabelActive: {
     color: '#FFFFFF',
+    fontFamily: Fonts.semiBold,
     fontWeight: '600',
   },
   channelCategoryLabelInactive: {
-    color: 'rgba(255, 255, 255, 0.70)',
+    color: 'rgba(255, 255, 255, 0.78)',
+    fontFamily: Fonts.regular,
     fontWeight: '400',
   },
   channelActiveIndicator: {
-    marginTop: 5,
-    height: 2.5,
-    width: 36,
+    marginTop: 3,
+    height: 2,
+    width: 46,
     borderRadius: 2,
   },
   channelActiveIndicatorSmall: {
-    width: 30,
-    marginTop: 4,
+    width: 40,
+    marginTop: 2,
   },
   channelSparkleDecor: {
     position: 'absolute',

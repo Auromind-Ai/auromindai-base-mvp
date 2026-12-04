@@ -73,7 +73,6 @@ const sectionsDefinition = [
 export function getFirstAccessibleWorkspacePath(hasPermission, isAdmin = false) {
   for (const section of sectionsDefinition) {
     for (const [, , route, permission] of section.items) {
-      if (route.startsWith("ai-agents") && !isAdmin) continue;
       if (hasPermission(permission)) {
         return route === "marketing"
           ? "/marketing/bulkmessages"
@@ -110,7 +109,6 @@ export default function WorkspaceNavigation({
     .map((section) => {
       const allowedItems = section.items.filter(([, , route, permKey]) => {
         if (!hasPermission || permissionsLoading) return false;
-        if (route.startsWith("ai-agents")) return isAdmin === true;
         if (route === "inbox") {
           return hasPermission("inbox.conversations") || hasPermission("inbox");
         }

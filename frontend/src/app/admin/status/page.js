@@ -316,7 +316,7 @@ export default function AdminStatusManagementPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-white tracking-tight">
+            <h1 className="text-2xl text-white tracking-tight">
               Status & Incident Management
             </h1>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
@@ -392,7 +392,7 @@ export default function AdminStatusManagementPage() {
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base text-white">
                   {overview?.summary?.overall_title || "All systems operational"}
                 </h3>
                 <p className="text-xs text-zinc-400 mt-0.5">
@@ -423,10 +423,10 @@ export default function AdminStatusManagementPage() {
                   <div className="space-y-4">
                     <div className="flex items-start justify-between">
                       <div className="space-y-1">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-400">
+                        <span className="text-[10px] uppercase tracking-wider text-zinc-400">
                           Service
                         </span>
-                        <h3 className="text-base font-bold text-white tracking-tight leading-snug">
+                        <h3 className="text-base text-white tracking-tight leading-snug">
                           {srv.name}
                         </h3>
                       </div>
@@ -442,16 +442,16 @@ export default function AdminStatusManagementPage() {
                     {/* Quick Daily Check Counts */}
                     <div className="bg-white/[0.02] border border-white/[0.05] rounded-xl p-2.5 grid grid-cols-3 gap-1.5 text-center">
                       <div>
-                        <span className="text-[9px] uppercase tracking-wider text-zinc-500 font-bold block">Total</span>
-                        <span className="text-xs font-bold text-zinc-200">{totalChecks}</span>
+                        <span className="text-[9px] uppercase tracking-wider text-zinc-500 block">Total</span>
+                        <span className="text-xs text-zinc-200">{totalChecks}</span>
                       </div>
                       <div>
-                        <span className="text-[9px] uppercase tracking-wider text-emerald-500/90 font-bold block">Success</span>
-                        <span className="text-xs font-bold text-emerald-400">{successChecks}</span>
+                        <span className="text-[9px] uppercase tracking-wider text-emerald-500/90 block">Success</span>
+                        <span className="text-xs text-emerald-400">{successChecks}</span>
                       </div>
                       <div>
-                        <span className={`text-[9px] uppercase tracking-wider font-bold block ${failedChecks > 0 ? "text-rose-400" : "text-zinc-500"}`}>Failed</span>
-                        <span className={`text-xs font-bold ${failedChecks > 0 ? "text-rose-400" : "text-zinc-400"}`}>{failedChecks}</span>
+                        <span className={`text-[9px] uppercase tracking-wider block ${failedChecks > 0 ? "text-rose-400" : "text-zinc-500"}`}>Failed</span>
+                        <span className={`text-xs ${failedChecks > 0 ? "text-rose-400" : "text-zinc-400"}`}>{failedChecks}</span>
                       </div>
                     </div>
 
@@ -483,7 +483,7 @@ export default function AdminStatusManagementPage() {
           </div>
           {/* Recent Raw Checks Log */}
           <div className="bg-[#050505] border border-white/[0.08] rounded-2xl p-6 space-y-4 shadow-xl">
-            <h3 className="text-sm font-bold text-white tracking-tight uppercase tracking-wider">
+            <h3 className="text-sm text-white tracking-tight uppercase tracking-wider">
               Recent Automated Health Checks (1-Minute Intervals)
             </h3>
             <div className="overflow-x-auto">
@@ -537,7 +537,7 @@ export default function AdminStatusManagementPage() {
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
-              <h2 className="text-base font-bold text-white tracking-tight">
+              <h2 className="text-base text-white tracking-tight">
                 Incident Management
               </h2>
               <p className="text-xs text-zinc-400">
@@ -656,7 +656,7 @@ export default function AdminStatusManagementPage() {
       {activeTab === "subscribers" && (
         <div className="space-y-6">
           <div className="space-y-0.5">
-            <h2 className="text-base font-bold text-white tracking-tight">
+            <h2 className="text-base text-white tracking-tight">
               Incident Notification Subscribers
             </h2>
             <p className="text-xs text-zinc-400">
@@ -705,7 +705,7 @@ export default function AdminStatusManagementPage() {
       {activeTab === "settings" && (
         <div className="max-w-2xl bg-[#050505] border border-white/[0.08] rounded-2xl p-6 sm:p-7 space-y-6 shadow-xl">
           <div className="space-y-1">
-            <h2 className="text-base font-bold text-white tracking-tight">
+            <h2 className="text-base text-white tracking-tight">
               Automated Monitoring Settings
             </h2>
             <p className="text-xs text-zinc-400">
@@ -785,7 +785,7 @@ export default function AdminStatusManagementPage() {
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-zinc-950 border border-white/10 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="text-base font-bold text-white">Create Incident / Maintenance</h3>
+              <h3 className="text-base text-white">Create Incident / Maintenance</h3>
               <button
                 onClick={() => setIsCreateModalOpen(false)}
                 className="text-zinc-500 hover:text-white text-sm"
@@ -949,7 +949,7 @@ export default function AdminStatusManagementPage() {
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-zinc-950 border border-white/10 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="text-base font-bold text-white">Update Incident Progress</h3>
+              <h3 className="text-base text-white">Update Incident Progress</h3>
               <button
                 onClick={() => setIsUpdateModalOpen(false)}
                 className="text-zinc-500 hover:text-white text-sm"
@@ -1102,10 +1102,10 @@ export default function AdminStatusManagementPage() {
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-white/10">
               <div className="space-y-1">
                 <div className="flex items-center gap-2.5">
-                  <h3 className="text-lg font-bold text-white tracking-tight">
+                  <h3 className="text-lg text-white tracking-tight">
                     {diagnosticDetail?.service_name || "Service Diagnostics"}
                   </h3>
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                     {diagnosticDetail?.uptime_percentage}% Uptime
                   </span>
                 </div>
@@ -1175,7 +1175,7 @@ export default function AdminStatusManagementPage() {
                     <span className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 block">
                       1. Total Checks
                     </span>
-                    <span className="text-xl font-bold text-white">
+                    <span className="text-xl text-white">
                       {diagnosticDetail?.total_checks ?? 0}
                     </span>
                     <span className="text-[10px] text-zinc-500 block">Scheduled 1m checks</span>
@@ -1186,7 +1186,7 @@ export default function AdminStatusManagementPage() {
                     <span className="text-[10px] uppercase tracking-wider font-semibold text-emerald-400/90 block">
                       2. Successful Checks
                     </span>
-                    <span className="text-xl font-bold text-emerald-400">
+                    <span className="text-xl text-emerald-400">
                       {diagnosticDetail?.successful_checks ?? 0}
                     </span>
                     <span className="text-[10px] text-zinc-500 block">Healthy responses</span>
@@ -1237,7 +1237,7 @@ export default function AdminStatusManagementPage() {
                         {diagnosticDetail?.latest_recovery_time ? new Date(diagnosticDetail.latest_recovery_time).toLocaleString() : "Service Operational / Self-Healed"}
                       </span>
                       {diagnosticDetail?.latest_downtime_minutes != null && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                           Downtime: {diagnosticDetail.latest_downtime_minutes} mins
                         </span>
                       )}
@@ -1248,7 +1248,7 @@ export default function AdminStatusManagementPage() {
 
                 {/* Failure Logs Table for this date */}
                 <div className="space-y-3 pt-2">
-                  <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                  <h4 className="text-xs text-white uppercase tracking-wider">
                     Diagnostic Failure Logs for {diagnosticDetail?.date}
                   </h4>
                   {(!diagnosticDetail?.failures || diagnosticDetail.failures.length === 0) ? (
@@ -1273,7 +1273,7 @@ export default function AdminStatusManagementPage() {
                                 {new Date(f.checked_at).toLocaleTimeString()}
                               </td>
                               <td className="py-2 px-3">
-                                <span className="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 font-bold text-[10px]">
+                                <span className="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 text-[10px]">
                                   {f.status_code || "FAIL"}
                                 </span>
                               </td>

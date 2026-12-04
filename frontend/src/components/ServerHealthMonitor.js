@@ -168,8 +168,6 @@ export default function ServerHealthMonitor() {
       return;
     }
 
-    setCountdown(RETRY_INTERVAL_SEC);
-
     countdownRef.current = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {

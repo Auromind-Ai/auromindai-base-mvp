@@ -702,7 +702,7 @@ export default function NotificationManagerPage() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold text-white tracking-tight">Notifications & Schedules</h1>
+                <h1 className="text-xl text-white tracking-tight">Notifications & Schedules</h1>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                   Event-Driven Scope
                 </span>
@@ -933,7 +933,7 @@ export default function NotificationManagerPage() {
 
               return (
                 <div key={cat.name} className="space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-2">
+                  <h4 className="text-xs uppercase tracking-wider text-gray-400 flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-indigo-500" />
                     <span>{cat.name}</span>
                     <span className="text-gray-500 ">({catRules.length})</span>
@@ -1103,23 +1103,23 @@ export default function NotificationManagerPage() {
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
             <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4">
               <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Total Emails</p>
-              <h3 className="text-xl font-bold text-white mt-1">{logStats?.total?.toLocaleString() ?? logs.length}</h3>
+              <h3 className="text-xl text-white mt-1">{logStats?.total?.toLocaleString() ?? logs.length}</h3>
             </div>
             <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4">
               <p className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">Delivered (Sent)</p>
-              <h3 className="text-xl font-bold text-emerald-400 mt-1">{logStats?.sent?.toLocaleString() ?? 0}</h3>
+              <h3 className="text-xl text-emerald-400 mt-1">{logStats?.sent?.toLocaleString() ?? 0}</h3>
             </div>
             <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4">
               <p className="text-[11px] font-semibold text-amber-400 uppercase tracking-wider">Pending Outbox</p>
-              <h3 className="text-xl font-bold text-amber-400 mt-1">{logStats?.pending?.toLocaleString() ?? 0}</h3>
+              <h3 className="text-xl text-amber-400 mt-1">{logStats?.pending?.toLocaleString() ?? 0}</h3>
             </div>
             <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4">
               <p className="text-[11px] font-semibold text-rose-400 uppercase tracking-wider">Failed Emails</p>
-              <h3 className="text-xl font-bold text-rose-400 mt-1">{logStats?.failed?.toLocaleString() ?? 0}</h3>
+              <h3 className="text-xl text-rose-400 mt-1">{logStats?.failed?.toLocaleString() ?? 0}</h3>
             </div>
             <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4 col-span-2 md:col-span-1">
               <p className="text-[11px] font-semibold text-indigo-400 uppercase tracking-wider">Deliverability Rate</p>
-              <h3 className="text-xl font-bold text-indigo-400 mt-1">{logStats?.deliverability_rate ?? "100%"}</h3>
+              <h3 className="text-xl text-indigo-400 mt-1">{logStats?.deliverability_rate ?? "100%"}</h3>
             </div>
           </div>
 
@@ -1235,7 +1235,7 @@ export default function NotificationManagerPage() {
             <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
               <div className="flex items-center gap-2.5">
                 <Edit2 className="w-4 h-4 text-indigo-400" />
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <h3 className="text-sm text-white flex items-center gap-2">
                   <span>Edit Template: {templateForm.name}</span>
                   <span className="text-[11px] px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                     {selectedTemplate.template_key}
@@ -1347,7 +1347,7 @@ export default function NotificationManagerPage() {
                                         {String(v.sample).slice(0, 15)}
                                       </span>
                                     )}
-                                    <span className="text-indigo-400 font-bold group-hover:translate-x-0.5 transition-transform">+</span>
+                                    <span className="text-indigo-400 group-hover:translate-x-0.5 transition-transform">+</span>
                                   </button>
                                 ))
                               ) : (
@@ -1384,7 +1384,7 @@ export default function NotificationManagerPage() {
                                         {String(v.sample).slice(0, 15)}
                                       </span>
                                     )}
-                                    <span className="text-cyan-400 font-bold group-hover:translate-x-0.5 transition-transform">+</span>
+                                    <span className="text-cyan-400 group-hover:translate-x-0.5 transition-transform">+</span>
                                   </button>
                                 ))
                               ) : (
@@ -1423,7 +1423,7 @@ export default function NotificationManagerPage() {
 
                 {/* Send Test Email Section */}
                 <div className="pt-2 border-t border-white/10 space-y-2">
-                  <label className="block text-xs font-bold text-gray-200 uppercase">Send Live Test Email</label>
+                  <label className="block text-xs text-gray-200 uppercase">Send Live Test Email</label>
                   <div className="flex items-center gap-2">
                     <input
                       type="email"
@@ -1492,7 +1492,7 @@ export default function NotificationManagerPage() {
 
                 <div className="flex items-center justify-between p-3 bg-white/5 border border-white/10 rounded-xl">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Rendered Subject</span>
+                    <span className="text-[10px] uppercase tracking-wider text-gray-400 block">Rendered Subject</span>
                     <div className="text-xs font-semibold text-white">
                       {testRenderResult?.rendered_subject || templateForm.subject || "No subject specified"}
                     </div>
@@ -1532,7 +1532,7 @@ export default function NotificationManagerPage() {
                       </div>
                     ) : (
                       <div className="flex-1 p-4 bg-white text-slate-900 overflow-y-auto">
-                        <h4 className="font-bold text-sm border-b pb-2 mb-2">{testRenderResult?.rendered_title || templateForm.title || "Notification"}</h4>
+                        <h4 className="text-sm border-b pb-2 mb-2">{testRenderResult?.rendered_title || templateForm.title || "Notification"}</h4>
                         <div className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">{testRenderResult?.rendered_message || templateForm.message}</div>
                       </div>
                     )
@@ -1572,7 +1572,7 @@ export default function NotificationManagerPage() {
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-[#0c0c12] border border-white/10 rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
             <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <h3 className="text-sm text-white flex items-center gap-2">
                 <span>Preview: {selectedTemplate.name}</span>
                 <span className="text-xs px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                   {selectedTemplate.template_key}
@@ -1588,7 +1588,7 @@ export default function NotificationManagerPage() {
                 <div dangerouslySetInnerHTML={{ __html: testRenderResult.rendered_html }} />
               ) : (
                 <div className="space-y-3">
-                  <h4 className="font-bold text-sm border-b pb-2">{testRenderResult?.rendered_title || selectedTemplate.title || selectedTemplate.subject}</h4>
+                  <h4 className="text-sm border-b pb-2">{testRenderResult?.rendered_title || selectedTemplate.title || selectedTemplate.subject}</h4>
                   <p className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">{testRenderResult?.rendered_message || selectedTemplate.message}</p>
                 </div>
               )}
@@ -1611,7 +1611,7 @@ export default function NotificationManagerPage() {
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-[#0c0c12] border border-white/10 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
             <div className="p-4 border-b border-white/10 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white">Configure Rule: {selectedRule.event_name}</h3>
+              <h3 className="text-sm text-white">Configure Rule: {selectedRule.event_name}</h3>
               <button onClick={() => setEditRuleModal(false)} className="text-gray-400 hover:text-white">
                 <X className="w-4 h-4" />
               </button>
@@ -1726,7 +1726,7 @@ export default function NotificationManagerPage() {
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-[#0c0c12] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
             <div className="p-4 border-b border-white/10 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white">Configure Timing: {selectedSchedule.display_name}</h3>
+              <h3 className="text-sm text-white">Configure Timing: {selectedSchedule.display_name}</h3>
               <button onClick={() => setEditScheduleModal(false)} className="text-gray-400 hover:text-white">
                 <X className="w-4 h-4" />
               </button>
@@ -1790,13 +1790,11 @@ export default function NotificationManagerPage() {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* MODAL: RUN NOW CONFIRMATION                                               */}
-      {/* ========================================================================= */}
+      {/* MODAL: RUN NOW CONFIRMATION */}
       {runNowModal && selectedSchedule && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-[#0c0c12] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl p-5 space-y-4 text-xs">
-            <h3 className="text-sm font-bold text-white">Manual Trigger: {selectedSchedule.display_name}</h3>
+            <h3 className="text-sm text-white">Manual Trigger: {selectedSchedule.display_name}</h3>
 
             <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-300">
               Executing this will immediately run the scheduled job handler.
@@ -1842,7 +1840,7 @@ export default function NotificationManagerPage() {
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-[#0c0c12] border border-white/10 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
             <div className="p-4 border-b border-white/10 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white">Rendered Email Outbox</h3>
+              <h3 className="text-sm  text-white">Rendered Email Outbox</h3>
               <button onClick={() => setViewLogModal(false)} className="text-gray-400 hover:text-white">
                 <X className="w-4 h-4" />
               </button>
@@ -1881,7 +1879,7 @@ export default function NotificationManagerPage() {
           <div className="bg-[#0c0c12] border border-white/10 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
             <div className="flex items-center gap-3 text-rose-400">
               <Trash2 className="w-5 h-5" />
-              <h3 className="text-sm font-bold text-white">Delete Event Rule: {selectedRule.event_name}?</h3>
+              <h3 className="text-sm text-white">Delete Event Rule: {selectedRule.event_name}?</h3>
             </div>
             <p className="text-xs text-gray-300">
               Are you sure you want to delete this event routing rule? This event will no longer trigger automatic emails.

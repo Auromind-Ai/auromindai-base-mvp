@@ -208,7 +208,7 @@ export default function PricingSectionNew() {
             </span>
           </div>
 
-          <h2 className="text-[22px] xs:text-2xl sm:text-4xl md:text-5xl lg:text-[54px] font-extrabold tracking-tight text-white leading-tight sm:leading-[1.16] text-balance break-words">
+          <h2 className="text-[22px] xs:text-2xl sm:text-4xl md:text-5xl lg:text-[54px] font-bold tracking-tight text-white leading-tight sm:leading-[1.16] text-balance break-words">
             Simple, Transparent Pricing{' '}
             <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-purple-400 via-fuchsia-300 to-indigo-400 bg-clip-text text-transparent">
               For Every Stage of Growth.

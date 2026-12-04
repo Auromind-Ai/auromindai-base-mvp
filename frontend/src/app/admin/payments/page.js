@@ -224,7 +224,7 @@ export default function PaymentsPage() {
             <div>
               <p className="text-xs font-semibold tracking-widest uppercase text-indigo-500 mb-1">
               </p>
-              <h1 className="text-2xl font-bold text-white">Payment Gateways</h1>
+              <h1 className="text-2xl text-white">Payment Gateways</h1>
               <p className="text-sm text-gray-500 mt-1">
                 Configure your Razorpay and PayPal credentials.
               </p>

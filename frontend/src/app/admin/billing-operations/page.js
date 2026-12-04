@@ -90,7 +90,7 @@ export default function BillingOperationsPage() {
             <Activity className="text-indigo-400 w-6 h-6 animate-pulse" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+            <h1 className="text-2xl tracking-tight text-white flex items-center gap-2">
               Billing Operations Console
             </h1>
             <p className="text-xs text-gray-500">

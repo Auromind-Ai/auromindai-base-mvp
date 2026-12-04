@@ -146,7 +146,7 @@ export default function AdminInquiriesPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              <h1 className="text-2xl sm:text-3xl tracking-tight text-white">
                 Contact & Enterprise Inquiries
               </h1>
               <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#7C3AED]/20 border border-[#7C3AED]/40 text-[#C084FC]">
@@ -220,7 +220,7 @@ export default function AdminInquiriesPage() {
                       <div className="w-8 h-8 rounded-full bg-[#7C3AED]/20 border border-[#7C3AED]/40 flex items-center justify-center text-[#C084FC]">
                         <User size={15} />
                       </div>
-                      <h3 className="text-lg font-bold text-white tracking-wide">{inq.name}</h3>
+                      <h3 className="text-lg text-white tracking-wide">{inq.name}</h3>
                     </div>
 
                     {inq.company && (
@@ -328,7 +328,7 @@ export default function AdminInquiriesPage() {
               className="relative w-full max-w-lg rounded-3xl border border-white/15 bg-[#0e0e12] p-6 sm:p-8 shadow-2xl z-10 space-y-5"
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <h3 className="text-xl font-bold text-white">Inquiry Details</h3>
+                <h3 className="text-xl text-white">Inquiry Details</h3>
                 <button
                   type="button"
                   onClick={() => setSelectedInquiry(null)}

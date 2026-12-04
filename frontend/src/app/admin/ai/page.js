@@ -64,7 +64,7 @@ export default function AISettingsPage() {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">AI Settings</h1>
+          <h1 className="text-3xl text-white mb-2">AI Settings</h1>
           <p className="text-gray-400">Configure AI model parameters and behavior</p>
         </div>
 

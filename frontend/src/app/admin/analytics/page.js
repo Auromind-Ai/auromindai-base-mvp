@@ -34,7 +34,7 @@ useEffect(() => {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">Analytics</h1>
+          <h1 className="text-3xl text-white mb-2">Analytics</h1>
           <p className="text-gray-400">Detailed platform analytics and insights</p>
         </div>
 
@@ -182,7 +182,7 @@ function MetricCard({ icon: Icon, label, value, change }) {
         <span className={`${changeColor} text-sm font-medium`}>{change}</span>
       </div>
       <p className="text-gray-400 text-sm mb-2">{label}</p>
-      <p className="text-white text-2xl font-bold">{value}</p>
+      <p className="text-white text-2xl">{value}</p>
     </div>
   )
 }
@@ -230,7 +230,7 @@ function RevenueItem({ label, value }) {
   return (
     <div className="bg-black border border-white/5 rounded-lg p-4">
       <p className="text-gray-400 text-sm mb-2">{label}</p>
-      <p className="text-white text-xl font-bold">{value}</p>
+      <p className="text-white text-xl">{value}</p>
     </div>
   )
 }

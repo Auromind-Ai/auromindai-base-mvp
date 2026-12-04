@@ -362,7 +362,7 @@ export default function PricingComparisonTable({
                           <div className="flex items-center gap-2 sm:gap-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-purple-300">
                             {renderCategoryIcon(section.icon)}
                             <span className="truncate">{section.category}</span>
-                            <span className="text-[9px] sm:text-[10px] text-zinc-400 font-mono font-normal normal-case px-1.5 sm:px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] shrink-0">
+                            <span className="text-[9px] sm:text-[10px] text-zinc-400 font-normal normal-case px-1.5 sm:px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] shrink-0">
                               {section.rows.length}
                             </span>
                           </div>

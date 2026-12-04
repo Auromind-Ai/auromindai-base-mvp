@@ -54,7 +54,7 @@ useEffect(() => {
     <div className="min-h-screen bg-[#050505] text-white p-6">
       <div className="flex items-center gap-3 mb-6">
         <Activity className="h-6 w-6" />
-        <h1 className="text-2xl font-bold">AI Activity</h1>
+        <h1 className="text-2xl">AI Activity</h1>
       </div>
 
       <div className="bg-[#0f0f0f] rounded-lg overflow-hidden">

@@ -139,7 +139,7 @@ export default function SystemHealthPage() {
     <div className="min-h-screen bg-[#050505] text-white p-6">
       <div className="flex items-center gap-3 mb-6">
         <Heart className="h-6 w-6 text-red-400" />
-        <h1 className="text-2xl font-bold">System Health</h1>
+        <h1 className="text-2xl">System Health</h1>
 
         <div className="ml-auto flex items-center gap-2">
           <button
@@ -180,12 +180,12 @@ export default function SystemHealthPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-400">{metric.label}</p>
-                  <p className="text-2xl font-bold mt-1">{metric.value}</p>
+                  <p className="text-2xl mt-1">{metric.value}</p>
                 </div>
 
                 <Icon className={`h-8 w-8 ${metric.color}`} />
               </div>
-            </div>
+            </div> 
           )
         })}
       </div>

@@ -103,7 +103,7 @@ function AcceptInviteContent() {
             <AlertTriangle className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Invalid Invitation</h1>
+            <h1 className="text-xl text-white">Invalid Invitation</h1>
             <p className="text-sm text-zinc-400 mt-2">{error || 'This invitation is invalid or no longer exists.'}</p>
           </div>
           <Link
@@ -143,7 +143,7 @@ function AcceptInviteContent() {
 
         {/* Title */}
         <div className="text-center space-y-2">
-          <h1 className="text-2xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl text-white tracking-tight">
             Workspace Invitation
           </h1>
           <p className="text-sm text-zinc-400">
@@ -155,7 +155,7 @@ function AcceptInviteContent() {
         <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-violet-600/30 border border-violet-500/40 flex items-center justify-center text-white font-bold text-sm">
+              <div className="w-10 h-10 rounded-xl bg-violet-600/30 border border-violet-500/40 flex items-center justify-center text-white text-sm">
                 {(invitation.workspace_name || 'W').charAt(0).toUpperCase()}
               </div>
               <div>
@@ -211,7 +211,7 @@ function AcceptInviteContent() {
           </div>
         ) : acceptedSuccess ? (
           <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center space-y-3">
-            <div className="flex items-center justify-center gap-2 text-emerald-400 font-bold text-base">
+            <div className="flex items-center justify-center gap-2 text-emerald-400 text-base">
               <CheckCircle2 className="w-5 h-5" />
               <span>Welcome to {invitation.workspace_name}!</span>
             </div>
