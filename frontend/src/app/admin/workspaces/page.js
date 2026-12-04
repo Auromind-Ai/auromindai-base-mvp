@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Building2, Users, TrendingUp } from "lucide-react"
+import { Building2, Users, TrendingUp, Search, X } from "lucide-react"
 import api from "@/lib/api"
 import { useToast } from "@/context/ToastContext"
 
@@ -15,6 +15,7 @@ export default function WorkspacesPage() {
 
   const [togglingId, setTogglingId] = useState(null)
   const [confirmLoading, setConfirmLoading] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
 
   const fetchWorkspaces = useCallback(async () => {
     try {
@@ -154,6 +155,18 @@ export default function WorkspacesPage() {
     }
   }, [workspaces])
 
+  const filteredWorkspaces = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return workspaces
+    return workspaces.filter((workspace) => {
+      const name = (workspace.name || "").toLowerCase()
+      const ownerEmail = (workspace.owner_email || "").toLowerCase()
+      const plan = (workspace.plan_type || "free").toLowerCase()
+      const status = workspace.is_active ? "active" : "inactive"
+      return name.includes(q) || ownerEmail.includes(q) || plan.includes(q) || status.includes(q)
+    })
+  }, [workspaces, searchQuery])
+
   return (
     <div className="min-h-screen bg-black p-8">
       <div className="max-w-7xl mx-auto">
@@ -204,41 +217,71 @@ export default function WorkspacesPage() {
             </div>
 
             <div className="bg-[#0f0f0f] border border-white/10 rounded-xl p-6">
-              <h2 className="text-xl font-semibold text-white mb-6">
-                Workspace List
-              </h2>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                <h2 className="text-xl font-semibold text-white">
+                  Workspace List
+                  {searchQuery.trim() && (
+                    <span className="ml-2 text-sm font-normal text-gray-400">
+                      ({filteredWorkspaces.length} of {workspaces.length})
+                    </span>
+                  )}
+                </h2>
 
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-white/10">
-                    <th className="text-left py-3 px-4 text-gray-400 text-sm">
-                      Name
-                    </th>
+                <div className="relative w-full sm:w-80">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" size={16} />
+                  <input
+                    type="text"
+                    placeholder="Search by name, admin email, or plan..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full h-10 pl-10 pr-9 rounded-xl border border-white/10 bg-[#0e0e12] text-sm text-white placeholder-white/40 focus:outline-none focus:border-indigo-500 transition"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      aria-label="Clear search"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition"
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+              </div>
 
-                    <th className="text-left py-3 px-4 text-gray-400 text-sm">
-                      Admin Email
-                    </th>
+              {filteredWorkspaces.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-white/10">
+                        <th className="text-left py-3 px-4 text-gray-400 text-sm">
+                          Name
+                        </th>
 
-                    <th className="text-left py-3 px-4 text-gray-400 text-sm">
-                      Plan
-                    </th>
+                        <th className="text-left py-3 px-4 text-gray-400 text-sm">
+                          Admin Email
+                        </th>
 
-                    <th className="text-left py-3 px-4 text-gray-400 text-sm">
-                      Members
-                    </th>
+                        <th className="text-left py-3 px-4 text-gray-400 text-sm">
+                          Plan
+                        </th>
 
-                    <th className="text-left py-3 px-4 text-gray-400 text-sm">
-                      Status
-                    </th>
+                        <th className="text-left py-3 px-4 text-gray-400 text-sm">
+                          Members
+                        </th>
 
-                    <th className="text-left py-3 px-4 text-gray-400 text-sm">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
+                        <th className="text-left py-3 px-4 text-gray-400 text-sm">
+                          Status
+                        </th>
 
-                <tbody>
-                  {workspaces.map((workspace) => {
+                        <th className="text-left py-3 px-4 text-gray-400 text-sm">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {filteredWorkspaces.map((workspace) => {
                     const currentPlan = (workspace.plan_type || "free").toLowerCase()
                     const itemPlanOptions = [...availablePlanOptions]
                     if (!itemPlanOptions.some((p) => p.value === currentPlan)) {
@@ -312,8 +355,18 @@ export default function WorkspacesPage() {
                       </tr>
                     )
                   })}
-                </tbody>
-              </table>
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <p className="text-gray-400">
+                    {searchQuery.trim()
+                      ? `No workspaces matching "${searchQuery}"`
+                      : "No workspaces found"}
+                  </p>
+                </div>
+              )}
             </div>
           </>
         )}

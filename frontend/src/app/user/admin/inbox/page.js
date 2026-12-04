@@ -115,8 +115,15 @@ const STATUS_FILTERS = [
     { id: 'converted', label: 'Converted', countKey: 'converted', param: 'CONVERTED' },
 ];
 
-function getStatusFilters() {
-    return STATUS_FILTERS;
+const INSTAGRAM_STATUS_FILTERS = [
+    { id: 'all', label: 'All', countKey: 'all', param: 'ALL' },
+    { id: 'open', label: 'Open', countKey: 'open', param: 'OPEN' },
+    { id: 'closed', label: 'Closed', countKey: 'closed', param: 'CLOSED' },
+    { id: 'converted', label: 'Converted', countKey: 'converted', param: 'CONVERTED' },
+];
+
+function getStatusFilters(channelId) {
+    return channelId === 'instagram' ? INSTAGRAM_STATUS_FILTERS : STATUS_FILTERS;
 }
 
 const CARD_BG = '#15161C';
@@ -212,16 +219,19 @@ function getAvatarText(lead, channelId) {
 }
 
 function ProfilePic({ src, alt, fallbackText, color, className = '' }) {
-    const [failed, setFailed] = useState(false);
+    const [failedSrc, setFailedSrc] = useState(null);
+    const failed = Boolean(src) && failedSrc === src;
     if (!src || failed) {
         return <span style={{ color }} className={className}>{fallbackText}</span>;
     }
     return (
         <img
+            key={src}
             src={src}
             alt={alt}
+            referrerPolicy="no-referrer"
             className={`w-full h-full object-cover ${className}`}
-            onError={() => setFailed(true)}
+            onError={() => setFailedSrc(src)}
         />
     );
 }
@@ -284,30 +294,55 @@ function formatActiveTime(dateInput) {
     if (diffDays >= 1 && diffDays <= 7) {
         return `Active ${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
     }
-
+         
     // Beyond 7 days: Formatted date e.g. "Active Aug 17, 2026"
     return `Active ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
 }
 
+function isInboundMessage(m) {
+    if (!m) return false;
+    const senderRaw = typeof m.sender_type === 'string'
+        ? m.sender_type
+        : (m.sender_type?.value || m.sender || '');
+    const senderType = String(senderRaw).toLowerCase();
+    return (
+        senderType === 'user' ||
+        senderType === 'customer' ||
+        senderType === 'lead' ||
+        senderType === 'contact' ||
+        senderType === 'inbound' ||
+        m.direction === 'inbound'
+    );
+}
+
 function getLastUserActivity(lead, messages) {
+    let latestFromMessages = null;
     if (messages && messages.length > 0) {
         for (let i = messages.length - 1; i >= 0; i--) {
             const m = messages[i];
-            const senderType = (m.sender_type || '').toLowerCase();
-            if (senderType === 'user' || senderType === 'customer' || senderType === 'lead' || senderType === 'inbound') {
+            if (isInboundMessage(m)) {
                 const ts = m.timestamp || m.created_at;
                 if (ts) {
                     const d = new Date(ts);
-                    if (!isNaN(d.getTime())) return d;
+                    if (!isNaN(d.getTime())) {
+                        latestFromMessages = d;
+                        break;
+                    }
                 }
             }
         }
     }
+    let latestFromLead = null;
     if (lead?.last_user_message_at || lead?.last_incoming_at) {
         const d = new Date(lead.last_user_message_at || lead.last_incoming_at);
-        if (!isNaN(d.getTime())) return d;
+        if (!isNaN(d.getTime())) latestFromLead = d;
     }
-    return null;
+    if (latestFromMessages && latestFromLead) {
+        return latestFromMessages.getTime() >= latestFromLead.getTime()
+            ? latestFromMessages
+            : latestFromLead;
+    }
+    return latestFromMessages || latestFromLead;
 }
 
 // Screenshot Match: WhatsApp Exact Audio Bubble (Avatar left -> Play button -> Waveform with dot -> Time & Blue ticks)
@@ -868,9 +903,9 @@ function ConversationSidebar({
                     )}
                 </div>
 
-                {/* Segmented Filter Bar (All, Open, Follow Up, Converted) */}
+                {/* Segmented Filter Bar (All, Open, Follow Up / Closed, Converted) */}
                 <div className="w-full bg-[#141522] border border-white/[0.09] p-1 rounded-full mb-3 flex items-center justify-between gap-0.5 sm:gap-1 shadow-sm">
-                    {STATUS_FILTERS.map((filter, idx) => {
+                    {statusFilters.map((filter, idx) => {
                         const isActive = activeFilter === idx;
                         const count = filterCounts[filter.countKey] ?? 0;
 
@@ -990,7 +1025,7 @@ function ConversationSidebar({
                                                 className={`w-12 h-12 sm:w-13 sm:h-13 rounded-full flex items-center justify-center text-[15px] sm:text-[16px] font-bold text-white overflow-hidden ${bgCol}`}
                                             >
                                                 {cId === 'instagram' && l.profile_pic ? (
-                                                    <ProfilePic src={l.profile_pic} alt={displayName} fallbackText={avatarText} color="#9333ea" />
+                                                    <ProfilePic key={`${l.id}-${l.profile_pic}`} src={l.profile_pic} alt={displayName} fallbackText={avatarText} color="#9333ea" />
                                                 ) : (
                                                     <span>{avatarText}</span>
                                                 )}
@@ -1196,7 +1231,7 @@ function InfoPanel({ ch, lead, onBack, showBackButton = false, resolvedLeadId, m
                         <div className="w-14 h-14 rounded-full overflow-hidden flex items-center justify-center text-xl font-bold shrink-0"
                             style={{ backgroundColor: '#1e1e1e' }}>
                             {isInstagram && lead.profile_pic ? (
-                                <ProfilePic src={lead.profile_pic} alt={getDisplayName(lead, ch?.id)} fallbackText={getAvatarText(lead, ch?.id)} color={ch?.color || '#5bb81d'} />
+                                <ProfilePic key={`${lead.id}-${lead.profile_pic}`} src={lead.profile_pic} alt={getDisplayName(lead, ch?.id)} fallbackText={getAvatarText(lead, ch?.id)} color={ch?.color || '#5bb81d'} />
                             ) : (
                                 <span style={{ color: ch?.color || '#5bb81d' }}>{getAvatarText(lead, ch?.id)}</span>
                             )}
@@ -1779,10 +1814,6 @@ function ChatArea({
         [messages]
     );
 
-    const hasIncomingMessage = useMemo(() => {
-        return messages.some(m => m.sender_type?.toLowerCase() === 'user');
-    }, [messages]);
-
     const lastUserActivity = useMemo(
         () => getLastUserActivity(lead, messages),
         [lead, messages]
@@ -1810,7 +1841,7 @@ function ChatArea({
                 formattedTooltip: ''
             };
         }
-        if (!hasIncomingMessage || !lastUserActivity) {
+        if (!lastUserActivity) {
             return {
                 whatsAppWindowState: 'awaiting_reply',
                 whatsAppWindowRemaining: '',
@@ -1839,7 +1870,7 @@ function ChatArea({
             windowPercentRemaining: 0,
             formattedTooltip: '24-hour WhatsApp messaging window closed'
         };
-    }, [isWhatsApp, hasIncomingMessage, lastUserActivity, now]);
+    }, [isWhatsApp, lastUserActivity, now]);
 
     const isWindowOpen = !isWhatsApp || whatsAppWindowState === 'window_open';
 
@@ -1876,7 +1907,7 @@ function ChatArea({
                         >
                             <div className={`w-full h-full rounded-full overflow-hidden flex items-center justify-center ${isInstagram ? 'bg-[#14151a]' : ''}`}>
                                 {isInstagram && lead.profile_pic ? (
-                                    <ProfilePic src={lead.profile_pic} alt={getDisplayName(lead, ch.id)} fallbackText={getAvatarText(lead, ch.id)} color="#c13584" />
+                                    <ProfilePic key={`${lead.id}-${lead.profile_pic}`} src={lead.profile_pic} alt={getDisplayName(lead, ch.id)} fallbackText={getAvatarText(lead, ch.id)} color="#c13584" />
                                 ) : (
                                     <span>{getAvatarText(lead, ch.id)}</span>
                                 )}
@@ -2192,7 +2223,7 @@ function ChatArea({
                                 {isInstagram && isUser && (
                                     <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 mb-0.5 shadow-sm">
                                         {lead.profile_pic ? (
-                                            <ProfilePic src={lead.profile_pic} alt="" fallbackText={getAvatarText(lead, 'instagram')} color="#c13584" />
+                                            <ProfilePic key={`${lead.id}-${lead.profile_pic}`} src={lead.profile_pic} alt="" fallbackText={getAvatarText(lead, 'instagram')} color="#c13584" />
                                         ) : (
                                             <div className="w-full h-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 flex items-center justify-center text-[10px] font-bold text-white">
                                                 {getAvatarText(lead, 'instagram')}
@@ -2979,9 +3010,9 @@ function InboxContent() {
         }
     }, [hasMoreMessages, isLoadingOlder, messages]);
 
-    const getStatusParam = useCallback((filterIdx) => {
-        // 0: All, 1: Open, 2: Follow Up, 3: Converted
-        return STATUS_FILTERS[filterIdx]?.param || 'ALL';
+    const getStatusParam = useCallback((filterIdx, currentChannel) => {
+        // 0: All, 1: Open, 2: Follow Up (or Closed for Instagram), 3: Converted
+        return getStatusFilters(currentChannel)[filterIdx]?.param || 'ALL';
     }, []);
 
     const fetchConversations = useCallback(async ({ selectFirst = false, statusOverride = null, filterIdx = null, reqId = null } = {}) => {
