@@ -71,7 +71,7 @@ _conversation_locks = _LRULockCache(max_size=10_000)
 
 # Configurable fallback message
 def get_flow_fallback_message() -> str:
-    return config_service.get("flow_fallback_message") or "Sorry, something went wrong. Please try again."
+    return config_service.get("flow_fallback_message") or "Please select one of the options above..."
 EXECUTION_LEASE_SECONDS = 120
 
 class ConversationExecutionBusy(Exception):
