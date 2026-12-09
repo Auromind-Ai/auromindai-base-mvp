@@ -453,13 +453,13 @@ function AdminLayoutContent({ children }) {
                 ) : (
                     /* Desktop Collapsible Sidebar */
                     <aside
-                        className={`${poppins.className} hidden lg:flex shrink-0 flex-col border-r border-[var(--notion-border)] bg-[#080c14] h-dvh max-h-dvh min-h-0 overflow-clip sticky top-0 z-10 transition-all duration-300 ease-in-out ${
+                        className={`${poppins.className} hidden lg:flex shrink-0 flex-col border-r border-[var(--notion-border)] bg-[#080c14] h-dvh max-h-dvh min-h-0 overflow-visible sticky top-0 z-20 transition-all duration-300 ease-in-out ${
                             isCollapsed ? 'w-[68px]' : 'w-[240px]'
                         }`}
                     >
                         {/* Top Profile & Toggle Section */}
-                        <div className={`flex items-center shrink-0 pt-5 pb-4 [@media(min-height:781px)_and_(max-height:880px)]:py-3 [@media(min-height:701px)_and_(max-height:780px)]:py-2.5 [@media(max-height:700px)]:py-1.5 border-b border-white/5 ${
-                            isCollapsed ? 'justify-center px-2 flex-col gap-2' : 'justify-between px-4'
+                        <div className={`flex items-center shrink-0 border-b border-white/[0.06] ${
+                            isCollapsed ? 'justify-center px-2 py-3 flex-col gap-2.5' : 'justify-between px-3 py-3 gap-2'
                         }`}>
                             <div className={`relative min-w-0 ${isCollapsed ? 'w-full flex justify-center' : 'flex-1'}`} ref={wsDropdownRef}>
                                 <button
@@ -467,8 +467,8 @@ function AdminLayoutContent({ children }) {
                                     disabled={workspaces.length <= 1 || isCollapsed}
                                     aria-expanded={workspaces.length > 1 && !isCollapsed ? isWsDropdownOpen : undefined}
                                     onClick={() => workspaces.length > 1 && !isCollapsed && setIsWsDropdownOpen((prev) => !prev)}
-                                    className={`flex items-center gap-2 overflow-hidden text-left rounded-lg transition-colors ${
-                                        isCollapsed ? 'justify-center p-0 w-8 h-8' : workspaces.length > 1 ? 'w-full p-1 hover:bg-white/5 cursor-pointer' : 'w-full p-1 cursor-default'
+                                    className={`flex items-center gap-2.5 overflow-hidden text-left rounded-lg transition-colors ${
+                                        isCollapsed ? 'justify-center p-0 w-8 h-8' : workspaces.length > 1 ? 'w-full px-1.5 py-1 hover:bg-white/[0.05] cursor-pointer' : 'w-full px-1.5 py-1 cursor-default'
                                     }`}
                                     title={isCollapsed ? currentWorkspaceName : undefined}
                                 >
@@ -478,14 +478,14 @@ function AdminLayoutContent({ children }) {
                                     {!isCollapsed && (
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center justify-between gap-1">
-                                                <span className="font-semibold text-xs text-white truncate max-w-[125px]">
+                                                <span className="font-semibold text-xs text-white truncate">
                                                     {currentWorkspaceName}
                                                 </span>
                                                 {workspaces.length > 1 && (
-                                                    <ChevronDown size={13} className={`text-zinc-400 shrink-0 transition-transform ${isWsDropdownOpen ? 'rotate-180' : ''}`} />
+                                                    <ChevronDown size={13} className={`text-zinc-400 shrink-0 transition-transform duration-200 ${isWsDropdownOpen ? 'rotate-180' : ''}`} />
                                                 )}
                                             </div>
-                                            <p className="text-[10px] text-zinc-400 truncate max-w-[130px]">
+                                            <p className="text-[11px] text-zinc-400 truncate">
                                                 {user?.full_name || user?.name || user?.email}
                                             </p>
                                         </div>
@@ -501,36 +501,38 @@ function AdminLayoutContent({ children }) {
                                             </span>
                                         </div>
 
-                                        {workspaces.map((ws) => {
-                                            const isActive = ws.id === workspaceId;
-                                            return (
-                                                <button
-                                                    key={ws.id}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setWorkspaceId(ws.id);
-                                                        setIsWsDropdownOpen(false);
-                                                        router.refresh();
-                                                    }}
-                                                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
-                                                        isActive
-                                                            ? 'bg-violet-600/20 text-white font-medium border border-violet-500/30'
-                                                            : 'text-zinc-300 hover:bg-white/5 hover:text-white'
-                                                    }`}
-                                                >
-                                                    <div className="flex items-center gap-2 truncate">
-                                                        <Building2 size={13} className={isActive ? 'text-violet-400' : 'text-zinc-400'} />
-                                                        <span className="truncate">{ws.name}</span>
-                                                        {ws.is_paused && (
-                                                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
-                                                                Paused
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    {isActive && <Check size={13} className="text-violet-400 shrink-0" />}
-                                                </button>
-                                            );
-                                        })}
+                                        <div className="max-h-60 overflow-y-auto sidebar-scrollbar space-y-0.5">
+                                            {workspaces.map((ws) => {
+                                                const isActive = ws.id === workspaceId;
+                                                return (
+                                                    <button
+                                                        key={ws.id}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setWorkspaceId(ws.id);
+                                                            setIsWsDropdownOpen(false);
+                                                            router.refresh();
+                                                        }}
+                                                        className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
+                                                            isActive
+                                                                ? 'bg-violet-600/20 text-white font-medium border border-violet-500/30'
+                                                                : 'text-zinc-300 hover:bg-white/5 hover:text-white'
+                                                        }`}
+                                                    >
+                                                        <div className="flex items-center gap-2 truncate">
+                                                            <Building2 size={13} className={isActive ? 'text-violet-400' : 'text-zinc-400'} />
+                                                            <span className="truncate">{ws.name}</span>
+                                                            {ws.is_paused && (
+                                                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
+                                                                    Paused
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        {isActive && <Check size={13} className="text-violet-400 shrink-0" />}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
 
                                         {hasPermission('team.members') && (
                                             <div className="pt-1 border-t border-white/5">
@@ -556,7 +558,7 @@ function AdminLayoutContent({ children }) {
                                 onClick={toggleSidebar}
                                 title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
                                 aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                                className="p-1.5 rounded-[6px] text-[#9b9b9b] hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer flex items-center justify-center"
+                                className="w-7 h-7 rounded-lg text-[#9b9b9b] hover:text-white hover:bg-white/[0.06] transition-colors shrink-0 cursor-pointer flex items-center justify-center"
                             >
                                 {isCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
                             </button>
@@ -571,17 +573,17 @@ function AdminLayoutContent({ children }) {
                         />
 
                         {/* Sidebar Bottom Actions */}
-                        <div className="shrink-0 p-2.5 pb-4 border-t border-[var(--notion-border)] space-y-1">
+                        <div className="shrink-0 px-3 py-3 border-t border-[var(--notion-border)] bg-[#080c14]">
                             {/* Logout */}
                             <button
                                 onClick={() => setShowLogoutConfirm(true)}
                                 title={isCollapsed ? "Log out" : undefined}
                                 aria-label="Log out"
-                                className={`flex items-center gap-2.5 py-1.5 text-[13px] text-[#9b9b9b] hover:text-white transition-colors rounded-[4px] hover:bg-[var(--notion-hover)] w-full cursor-pointer ${
-                                    isCollapsed ? 'justify-center px-0' : 'px-2'
+                                className={`flex items-center gap-2.5 h-9 text-[13px] text-[#9b9b9b] hover:text-white transition-colors rounded-lg hover:bg-white/[0.05] w-full cursor-pointer ${
+                                    isCollapsed ? 'justify-center px-0' : 'px-2.5'
                                 }`}
                             >
-                                <LogOut size={15} className="shrink-0" />
+                                <LogOut size={17} strokeWidth={1.85} className="shrink-0" />
                                 {!isCollapsed && <span className="truncate">Log out</span>}
                             </button>
                         </div>
@@ -625,13 +627,13 @@ function AdminLayoutContent({ children }) {
                 <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
                     <SheetContent
                         side="left"
-                        className="p-0 w-[200px] max-w-[calc(100vw-2rem)] h-dvh max-h-dvh overflow-clip bg-[#080c14] border-r border-[var(--notion-border)] text-[var(--notion-text)] shadow-2xl"
+                        className="p-0 w-[220px] sm:w-[250px] max-w-[calc(100vw-2rem)] h-dvh max-h-dvh overflow-clip bg-[#080c14] border-r border-[var(--notion-border)] text-[var(--notion-text)] shadow-2xl"
                     >
                         <div className={`${poppins.className} flex flex-col h-full min-h-0 bg-[#080c14]`}>
                             {/* Workspace Brand */}
-                            <div className="h-14 [@media(max-height:700px)]:h-12 flex items-center pl-3 pr-10 border-b border-white/5 shrink-0">
-                                <div className="flex items-center gap-2.5 overflow-hidden">
-                                    <div className="w-5 h-5 rounded-[4px] bg-[#814AC8] flex items-center justify-center flex-shrink-0 text-[10px] text-white font-bold">
+                            <div className="h-14 flex items-center pl-3.5 pr-10 border-b border-white/[0.06] shrink-0">
+                                <div className="flex items-center gap-2.5 overflow-hidden min-w-0 flex-1">
+                                    <div className="w-7 h-7 rounded-lg bg-[#814AC8] flex items-center justify-center flex-shrink-0 text-xs text-white font-bold border border-white/10">
                                         {(currentWorkspaceName || 'A').charAt(0).toUpperCase()}
                                     </div>
 
@@ -639,28 +641,29 @@ function AdminLayoutContent({ children }) {
                                         {currentWorkspaceName}
                                     </span>
                                 </div>
-                                {workspaces.length > 1 && (
-                                    <div className="mt-1 flex flex-col gap-0.5 max-h-24 overflow-y-auto">
-                                        {workspaces.map((ws) => (
-                                            <button
-                                                key={ws.id}
-                                                onClick={() => {
-                                                    setWorkspaceId(ws.id);
-                                                    setIsMobileOpen(false);
-                                                    router.refresh();
-                                                }}
-                                                className={`text-left px-2 py-1 rounded text-[11px] truncate flex items-center justify-between ${
-                                                    ws.id === workspaceId ? 'bg-violet-600/30 text-white font-medium' : 'text-zinc-400 hover:text-white'
-                                                }`}
-                                            >
-                                                <span className="truncate">{ws.name}</span>
-                                                {ws.id === workspaceId && <Check size={10} className="text-violet-400 shrink-0" />}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
                             </div>
 
+                            {workspaces.length > 1 && (
+                                <div className="px-3 py-2 border-b border-white/[0.06] shrink-0 max-h-28 overflow-y-auto sidebar-scrollbar space-y-0.5">
+                                    {workspaces.map((ws) => (
+                                        <button
+                                            key={ws.id}
+                                            type="button"
+                                            onClick={() => {
+                                                setWorkspaceId(ws.id);
+                                                setIsMobileOpen(false);
+                                                router.refresh();
+                                            }}
+                                            className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11.5px] truncate flex items-center justify-between transition-colors ${
+                                                ws.id === workspaceId ? 'bg-white/[0.08] text-white font-medium' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-white'
+                                            }`}
+                                        >
+                                            <span className="truncate">{ws.name}</span>
+                                            {ws.id === workspaceId && <Check size={12} className="text-[#814AC8] shrink-0" />}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
 
                             <WorkspaceNavigation
                                 pathname={pathname}
@@ -668,18 +671,18 @@ function AdminLayoutContent({ children }) {
                                 onSettings={() => setIsSettingsOpen(true)}
                                 onNavigate={() => setIsMobileOpen(false)}
                             />
-                            <div className="shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [@media(max-height:700px)]:pt-1.5 [@media(max-height:700px)]:pb-[max(0.375rem,env(safe-area-inset-bottom))] border-t border-white/5 bg-[#080c14]">
-                                <div className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 transition-colors">
-                                    <div className="w-8 h-8 rounded-lg bg-[#814AC8] flex items-center justify-center text-xs text-white font-bold">
+                            <div className="shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/[0.06] bg-[#080c14]">
+                                <div className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.05] transition-colors">
+                                    <div className="w-8 h-8 rounded-lg bg-[#814AC8] flex items-center justify-center text-xs text-white font-bold shrink-0">
                                         {(user?.full_name || user?.name || user?.email || 'U').charAt(0).toUpperCase()}
                                     </div>
 
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-sm text-[#D4D4D4] font-medium truncate">
+                                        <p className="text-[13px] text-[#D4D4D4] font-medium truncate">
                                             {user?.full_name || user?.name || 'User'}
                                         </p>
 
-                                        <p className="text-[10px] text-[#555] truncate">
+                                        <p className="text-[10.5px] text-zinc-500 truncate">
                                             {user?.email}
                                         </p>
                                     </div>
@@ -687,7 +690,8 @@ function AdminLayoutContent({ children }) {
                                     <button
                                         onClick={() => { setIsMobileOpen(false); setShowLogoutConfirm(true); }}
                                         aria-label="Log out"
-                                        className="text-[#9b9b9b] hover:text-white transition-colors p-1"
+                                        title="Log out"
+                                        className="text-[#9b9b9b] hover:text-white transition-colors p-1.5 rounded-md hover:bg-white/[0.06]"
                                     >
                                         <LogOut size={16} />
                                     </button>

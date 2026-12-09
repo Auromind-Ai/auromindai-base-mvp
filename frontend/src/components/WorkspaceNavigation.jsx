@@ -126,17 +126,19 @@ export default function WorkspaceNavigation({
   return (
     <nav
       aria-label="Workspace navigation"
-      className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-2.5 py-3 custom-scrollbar [@media(min-height:600px)]:overflow-clip lg:overflow-clip [@media(min-height:701px)_and_(max-height:880px)]:py-2 [@media(max-height:700px)]:py-1.5"
+      className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-3 sidebar-scrollbar"
     >
-      <div className="space-y-2 [@media(min-height:781px)_and_(max-height:880px)]:space-y-1.5 [@media(min-height:701px)_and_(max-height:780px)]:space-y-1 [@media(max-height:700px)]:space-y-0.5">
-        {visibleSections.map((section) => (
+      <div className={collapsed ? "space-y-2" : "space-y-2.5 lg:space-y-4"}>
+        {visibleSections.map((section, sectionIdx) => (
           <section key={section.title} aria-label={section.title}>
-            {!collapsed && (
-              <h2 className="px-3 py-1 mb-1 [@media(min-height:781px)_and_(max-height:880px)]:py-0.5 [@media(min-height:701px)_and_(max-height:780px)]:py-px [@media(min-height:701px)_and_(max-height:780px)]:mb-0.5 [@media(max-height:700px)]:py-0 [@media(max-height:700px)]:mb-px text-[11px] font-medium uppercase tracking-wider text-[#787878]">
+            {!collapsed ? (
+              <h2 className="px-2.5 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#737887] select-none">
                 {section.title}
               </h2>
+            ) : (
+              sectionIdx > 0 && <div className="mx-2 mb-2 h-px bg-white/[0.06]" />
             )}
-            <div className="space-y-0.5 [@media(max-height:780px)]:space-y-px">
+            <div className="space-y-0.5">
               {section.items.map(([label, Icon, route]) => {
                 const href = `/${route}`;
                 const legacyHref = `/user/admin/${route}`;
@@ -155,7 +157,7 @@ export default function WorkspaceNavigation({
                 if (route === "marketing")
                   return (
                     <MarketingMenu
-                      key={pathname}
+                      key="marketing-menu"
                       {...{ collapsed, onExpand, onNavigate }}
                       active={marketingActive}
                     />
@@ -172,10 +174,11 @@ export default function WorkspaceNavigation({
                     aria-label={collapsed ? label : undefined}
                     className={rowClass(active, collapsed)}
                   >
+                    {active && <ActiveIndicator />}
                     <Icon
-                      size={16}
-                      strokeWidth={2}
-                      className={`shrink-0 ${active ? "text-white" : "text-[#7e7e7e] group-hover:text-white"}`}
+                      size={17}
+                      strokeWidth={1.85}
+                      className={`shrink-0 transition-colors ${active ? "text-white" : "text-[#7e7e7e] group-hover:text-white"}`}
                     />
                     {!collapsed && <span className="truncate">{label}</span>}
                   </Link>
@@ -187,12 +190,14 @@ export default function WorkspaceNavigation({
 
         {(hasPermission('settings.general') || hasPermission('settings.notifications') || isAdmin) && (
           <section aria-label="System">
-            {!collapsed && (
-              <h2 className="px-3 py-1 mb-1 [@media(min-height:781px)_and_(max-height:880px)]:py-0.5 [@media(min-height:701px)_and_(max-height:780px)]:py-px [@media(min-height:701px)_and_(max-height:780px)]:mb-0.5 [@media(max-height:700px)]:py-0 [@media(max-height:700px)]:mb-px text-[11px] font-medium uppercase tracking-wider text-[#787878]">
+            {!collapsed ? (
+              <h2 className="px-2.5 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#737887] select-none">
                 System
               </h2>
+            ) : (
+              visibleSections.length > 0 && <div className="mx-2 mb-2 h-px bg-white/[0.06]" />
             )}
-            <div className="space-y-0.5 [@media(max-height:780px)]:space-y-px">
+            <div className="space-y-0.5">
               {(hasPermission('settings.general') || hasPermission('settings.notifications')) && (
                 <button
                   type="button"
@@ -205,11 +210,11 @@ export default function WorkspaceNavigation({
                   className={rowClass(false, collapsed)}
                 >
                   <Settings
-                    size={16}
-                    strokeWidth={2}
-                    className="shrink-0 text-[#7e7e7e] group-hover:text-white"
+                    size={17}
+                    strokeWidth={1.85}
+                    className="shrink-0 text-[#7e7e7e] group-hover:text-white transition-colors"
                   />
-                  {!collapsed && <span>Settings</span>}
+                  {!collapsed && <span className="truncate">Settings</span>}
                 </button>
               )}
               {isAdmin && (
@@ -221,11 +226,11 @@ export default function WorkspaceNavigation({
                   className={rowClass(false, collapsed)}
                 >
                   <Shield
-                    size={16}
-                    strokeWidth={2}
-                    className="shrink-0 text-[#7e7e7e] group-hover:text-white"
+                    size={17}
+                    strokeWidth={1.85}
+                    className="shrink-0 text-[#7e7e7e] group-hover:text-white transition-colors"
                   />
-                  {!collapsed && <span>Admin Console</span>}
+                  {!collapsed && <span className="truncate">Admin Console</span>}
                 </Link>
               )}
             </div>
@@ -236,51 +241,85 @@ export default function WorkspaceNavigation({
   );
 }
 
+function ActiveIndicator() {
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full bg-[#814AC8]"
+    />
+  );
+}
+
 function rowClass(active, collapsed) {
-  return `relative flex w-full items-center gap-2.5 py-[7px] [@media(min-height:781px)_and_(max-height:880px)]:py-[5px] [@media(min-height:701px)_and_(max-height:780px)]:py-1 [@media(max-height:700px)]:py-0.5 rounded-[6px] text-left text-sm group select-none transition-all duration-150 active:scale-[0.97] active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 ${collapsed ? "justify-center px-0" : "px-3"} ${active ? "bg-[var(--notion-hover)] text-white font-medium shadow-sm" : "text-[#9b9b9b] hover:bg-white/5 hover:text-white"}`;
+  return `relative flex w-full items-center gap-2.5 h-9 rounded-lg text-left text-[13px] group select-none transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 ${
+    collapsed ? "justify-center px-0" : "px-2.5"
+  } ${
+    active
+      ? "bg-white/[0.08] text-white font-medium border border-white/[0.08] shadow-sm"
+      : "text-[#9b9b9b] hover:bg-white/[0.05] hover:text-white border border-transparent"
+  }`;
 }
 
 function MarketingMenu({ collapsed, active, onExpand, onNavigate }) {
   const [open, setOpen] = useState(active);
+  const [prevActive, setPrevActive] = useState(active);
+
+  if (active !== prevActive) {
+    setPrevActive(active);
+    if (active) {
+      setOpen(true);
+    }
+  }
+
+  const isExpanded = !collapsed && open;
+
   return (
     <div>
       <button
         type="button"
         aria-label="Marketing"
-        aria-expanded={!collapsed && open}
+        aria-expanded={isExpanded}
         onClick={() => {
           if (collapsed) {
             onExpand?.();
             setOpen(true);
-          } else setOpen((value) => !value);
+          } else {
+            setOpen((value) => !value);
+          }
         }}
         title={collapsed ? "Marketing" : undefined}
-        className={rowClass(active, collapsed)}
+        className={`${rowClass(active, collapsed)} ${
+          !active && isExpanded ? "bg-white/[0.03] text-zinc-200" : ""
+        }`}
       >
+        {active && <ActiveIndicator />}
         <Send
-          size={16}
-          strokeWidth={2}
-          className={`shrink-0 ${active ? "text-white" : "text-[#7e7e7e] group-hover:text-white"}`}
+          size={17}
+          strokeWidth={1.85}
+          className={`shrink-0 transition-colors ${active || isExpanded ? "text-white" : "text-[#7e7e7e] group-hover:text-white"}`}
         />
         {!collapsed && (
           <>
-            <span className="flex-1">Marketing</span>
+            <span className="flex-1 truncate">Marketing</span>
             <ChevronDown
               size={15}
-              className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+              className={`shrink-0 text-[#7e7e7e] transition-transform duration-200 ${
+                open ? "rotate-180 text-zinc-300" : ""
+              }`}
             />
           </>
         )}
       </button>
-      {!collapsed && open && (
-        <div className="ml-5 mt-0.5 border-l border-white/10 pl-3">
+      {isExpanded && (
+        <div className="ml-4 mt-1 border-l border-white/10 pl-2.5 space-y-0.5">
           <Link
             href="/marketing/bulkmessages"
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={rowClass(active, false)}
           >
-            Bulk Messages
+            {active && <ActiveIndicator />}
+            <span className="truncate">Bulk Messages</span>
           </Link>
         </div>
       )}
