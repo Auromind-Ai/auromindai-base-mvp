@@ -52,6 +52,7 @@ from .event_payload_schema import EventPayloadSchema
 from .event_metadata import EventMetadata
 from .notification_system_variable import NotificationSystemVariable
 from .integration import Integration, CalendarEvent, EmailReplyLog, GmailImportLog, EmailState
+from .payment_link import PaymentLink
 from .campaign import Campaign, CampaignRecipient, ContactList, ContactListMember
 from .lead_report_setting import LeadReportSetting
 from .lead_scoring_rule import LeadScoringSetting

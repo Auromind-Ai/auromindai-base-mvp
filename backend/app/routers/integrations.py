@@ -1,11 +1,18 @@
 import logging
 from fastapi import APIRouter, HTTPException, Depends, Request
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 import urllib.parse
 from types import SimpleNamespace
 from app.core.integration_state import sign_integration_state, read_integration_state
 from app.database import get_db
 from app.services.integration_service import IntegrationService
+from app.services.integrations.razorpay_link_service import (
+    disconnect_razorpay,
+    get_razorpay_status,
+    upsert_razorpay_integration,
+    verify_razorpay_credentials,
+)
 from app.core.security import verify_workspace_access
 from app.routers.auth import get_current_user, _get_redis_client
 
@@ -157,4 +164,69 @@ async def disconnect_integration(
     workspace_id = verify_workspace_access(current_user, db, workspace_id, required_permission='channels.manage')
     IntegrationService.disconnect_integration(db, workspace_id, integration_type)
     return {"status": "success", "message": f"Disconnected {integration_type}"}
+
+
+class RazorpayConnectRequest(BaseModel):
+    key_id: str = Field(..., min_length=6, max_length=120)
+    key_secret: str = Field(..., min_length=6, max_length=255)
+    webhook_secret: str | None = Field(default=None, max_length=255)
+
+
+@router.post("/razorpay/connect")
+def connect_razorpay(
+    payload: RazorpayConnectRequest,
+    workspace_id: str | None = None,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Validate and store per-workspace Razorpay API credentials (encrypted at rest)."""
+    ws_id = verify_workspace_access(current_user, db, workspace_id, required_permission="channels.manage")
+    try:
+        verify_razorpay_credentials(payload.key_id, payload.key_secret)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+    upsert_razorpay_integration(
+        db=db,
+        workspace_id=ws_id,
+        key_id=payload.key_id,
+        key_secret=payload.key_secret,
+        webhook_secret=payload.webhook_secret,
+    )
+    status_data = get_razorpay_status(db, ws_id)
+    return {
+        "status": "success",
+        "message": "Razorpay connected successfully",
+        **status_data,
+    }
+
+
+@router.get("/razorpay/status")
+def razorpay_status(
+    workspace_id: str | None = None,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return masked per-workspace Razorpay connection status (never raw credentials)."""
+    ws_id = verify_workspace_access(
+        current_user,
+        db,
+        workspace_id,
+        required_permission=("channels.manage", "ai.chat", "inbox.conversations"),
+    )
+    return get_razorpay_status(db, ws_id)
+
+
+@router.delete("/razorpay/disconnect")
+def razorpay_disconnect(
+    workspace_id: str | None = None,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Disconnect workspace Razorpay integration and clear stored credentials."""
+    ws_id = verify_workspace_access(current_user, db, workspace_id, required_permission="channels.manage")
+    disconnect_razorpay(db, ws_id)
+    return {"status": "success", "connected": False, "key_id_masked": None, "webhook_configured": False}
 

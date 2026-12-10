@@ -195,11 +195,13 @@ function CreateAgentWizardContent() {
         web_search: false,
       },
     },
+    enable_razorpay_links: false,
   }));
 
   // Providers & models metadata from backend
   const [providersData, setProvidersData] = useState([]);
   const [channelsData, setChannelsData] = useState([]);
+  const [razorpayConnected, setRazorpayConnected] = useState(false);
   const [knowledgeTab, setKnowledgeTab] = useState('upload');
   const [newFaq, setNewFaq] = useState({ question: '', answer: '' });
   const [showAddFaqModal, setShowAddFaqModal] = useState(false);
@@ -214,13 +216,20 @@ function CreateAgentWizardContent() {
     async function initWizard() {
       if (!workspaceId) return;
       try {
-        const [modelsRes, channelsRes, agentOrDraftRes] = await Promise.allSettled([
+        const [modelsRes, channelsRes, agentOrDraftRes, razorpayRes] = await Promise.allSettled([
           api.getSupportedModels(workspaceId),
           api.getAgentChannelsStatus(workspaceId),
           editId ? api.getAgent(editId, workspaceId) : api.getAgentDraft(workspaceId),
+          api.getRazorpayStatus(workspaceId),
         ]);
 
         if (!isMounted) return;
+
+        if (razorpayRes.status === 'fulfilled') {
+          setRazorpayConnected(Boolean(razorpayRes.value?.connected));
+        } else {
+          setRazorpayConnected(false);
+        }
 
         // 1. Process Channels Metadata
         let chList = [];
@@ -301,6 +310,7 @@ function CreateAgentWizardContent() {
                 web_search: false,
               },
             },
+            enable_razorpay_links: Boolean(a.enable_razorpay_links),
           });
           return;
         }
@@ -325,6 +335,7 @@ function CreateAgentWizardContent() {
               },
               ...(draft.channel_settings || {}),
             },
+            enable_razorpay_links: Boolean(draft.enable_razorpay_links),
           }));
           return;
         }
@@ -445,6 +456,7 @@ function CreateAgentWizardContent() {
         channel_settings: formData.channel_settings,
         ai_config: formData.ai_config,
         knowledge_config: formData.knowledge_config,
+        enable_razorpay_links: Boolean(formData.enable_razorpay_links),
         is_draft: false,
       };
 
@@ -1934,6 +1946,64 @@ function CreateAgentWizardContent() {
                   <span>Define greeting style, qualification questions, and escalation policies.</span>
                 </div>
               </div>
+
+              {/* Razorpay Payment Links Tooling Toggle */}
+              <div className="p-4 rounded-xl bg-[#121927]/80 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-white">
+                      Allow AI to send Razorpay Payment Links
+                    </span>
+                    {!razorpayConnected && (
+                      <span
+                        title="Connect Razorpay in Channels first"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                      >
+                        <Lock size={10} /> Connect Razorpay first
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-zinc-400">
+                    {razorpayConnected
+                      ? 'When enabled, the AI can generate payment links using your connected Razorpay account for verified KB/prompt prices.'
+                      : 'Connect your Razorpay keys in Channels → Integrations first to enable AI payment link generation.'}
+                  </p>
+                  {!razorpayConnected && (
+                    <Link
+                      href="/user/admin/channels"
+                      className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300 font-medium"
+                    >
+                      Go to Channels <ExternalLink size={11} />
+                    </Link>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!razorpayConnected}
+                  title={!razorpayConnected ? 'Connect Razorpay in Settings/Channels first' : 'Toggle AI Razorpay payment links'}
+                  onClick={() => {
+                    if (!razorpayConnected) return;
+                    setFormData((prev) => ({
+                      ...prev,
+                      enable_razorpay_links: !prev.enable_razorpay_links,
+                    }));
+                  }}
+                  className={`w-10 h-5.5 rounded-full transition-colors relative p-0.5 shrink-0 ${
+                    !razorpayConnected
+                      ? 'bg-zinc-800 opacity-50 cursor-not-allowed'
+                      : formData.enable_razorpay_links
+                      ? 'bg-sky-500 cursor-pointer'
+                      : 'bg-zinc-700 cursor-pointer'
+                  }`}
+                >
+                  <motion.div
+                    animate={{ x: razorpayConnected && formData.enable_razorpay_links ? 18 : 0 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                    className="w-4.5 h-4.5 rounded-full bg-white shadow-sm"
+                  />
+                </button>
+              </div>
             </motion.div>
           )}
 
@@ -2633,6 +2703,12 @@ function CreateAgentWizardContent() {
                     <div className="flex justify-between py-0.5">
                       <span className="text-zinc-400">Format</span>
                       <span className="text-zinc-200 capitalize">{formData.ai_config.response_format}</span>
+                    </div>
+                    <div className="flex justify-between py-0.5">
+                      <span className="text-zinc-400">Razorpay Links</span>
+                      <span className={formData.enable_razorpay_links ? 'text-sky-400 font-medium' : 'text-zinc-400'}>
+                        {formData.enable_razorpay_links ? 'Enabled' : 'Disabled'}
+                      </span>
                     </div>
                     <div className="pt-2 border-t border-white/5 space-y-1">
                       <span className="text-zinc-400 text-[11px] block">System Prompt Preview</span>

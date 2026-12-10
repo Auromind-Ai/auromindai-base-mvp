@@ -13,10 +13,12 @@ from datetime import datetime, timezone, timedelta
 from sqlalchemy import func, or_, case
 from app.models.message import Message, SenderType
 from app.models.ai_action import Lead
+from app.models.payment_link import PaymentLink
 from datetime import datetime, timezone, timedelta
 from sqlalchemy import func, or_
 from app.models.message import Message, SenderType
 from app.models.ai_action import Lead
+from app.models.payment_link import PaymentLink
 
 
 
@@ -341,12 +343,30 @@ class ConversationService:
                         if len(clean_lp) >= 10:
                             lead_phone_map[clean_lp[-10:]] = ln
 
+            payment_links_by_conv: dict[Any, list[dict[str, Any]]] = {}
+            pl_rows = (
+                db.query(PaymentLink)
+                .filter(
+                    PaymentLink.workspace_id == ws_uuid,
+                    PaymentLink.conversation_id.in_(conv_ids),
+                )
+                .order_by(PaymentLink.created_at.desc())
+                .all()
+            )
+            for pl in pl_rows:
+                payment_links_by_conv.setdefault(pl.conversation_id, []).append(pl.to_dict())
+
             for c in conversations:
                 c.__dict__['message_count'] = counts.get(c.id, 0)
                 c.__dict__['unread_count'] = unread_counts.get(c.id, 0)
                 c.__dict__['last_message'] = last_msg_map.get(c.id, '')
                 c.__dict__['last_message_text'] = last_msg_map.get(c.id, '')
                 c.__dict__['last_user_message_at'] = last_user_msg_map.get(c.id)
+                conv_pls = payment_links_by_conv.get(c.id, [])
+                c.__dict__['payment_links'] = conv_pls
+                c.__dict__['latest_payment_status'] = conv_pls[0]['status'] if conv_pls else None
+                c.__dict__['latest_payment_amount'] = conv_pls[0]['amount'] if conv_pls else None
+                c.__dict__['latest_payment_url'] = conv_pls[0]['short_url'] if conv_pls else None
 
                 curr_name = getattr(c, 'contact_name', None)
                 is_numeric = curr_name and curr_name.strip().lstrip('+').isdigit()

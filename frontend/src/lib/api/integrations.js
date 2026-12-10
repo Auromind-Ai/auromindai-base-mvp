@@ -78,3 +78,25 @@ export async function sendEmailReply(payload) {
   const ws = getActiveWorkspaceId(payload?.workspace_id);
   return client.post('/email/send-reply', { ...payload, ...(ws ? { workspace_id: ws } : {}) });
 }
+
+export async function getRazorpayStatus(workspaceId) {
+  const ws = getActiveWorkspaceId(workspaceId);
+  const query = ws ? `?workspace_id=${encodeURIComponent(ws)}` : '';
+  return client.get(`/api/integrations/razorpay/status${query}`);
+}
+
+export async function connectRazorpay(payload, workspaceId) {
+  const ws = getActiveWorkspaceId(workspaceId);
+  const query = ws ? `?workspace_id=${encodeURIComponent(ws)}` : '';
+  return client.post(`/api/integrations/razorpay/connect${query}`, payload);
+}
+
+export async function disconnectRazorpay(workspaceId) {
+  const ws = getActiveWorkspaceId(workspaceId);
+  const query = ws ? `?workspace_id=${encodeURIComponent(ws)}` : '';
+  return client.delete(`/api/integrations/razorpay/disconnect${query}`);
+}
+
+export async function getConversationPaymentLinks(conversationId) {
+  return client.get(`/api/conversations/${encodeURIComponent(conversationId)}/payment-links`);
+}

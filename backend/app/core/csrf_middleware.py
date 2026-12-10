@@ -12,7 +12,7 @@ async def csrf_protection_middleware(request: Request, call_next):
         
         # Check if the path is an external provider webhook
         is_webhook = (
-            (path.endswith("/webhook") or "/webhook/" in path)
+            (path.endswith("/webhook") or "/webhook/" in path or path.startswith("/api/webhooks/razorpay") or path.startswith("/webhooks/razorpay"))
             and not "/admin/" in path
         )
         

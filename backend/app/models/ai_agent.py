@@ -54,6 +54,9 @@ class AIAgent(Base):
     # e.g. {"files": [...], "website_urls": [...], "faqs": [...], "integrations": [...], "settings": {...}}
     knowledge_config = Column(JSON, default=dict, nullable=False)
 
+    # Razorpay Payment Link Tooling
+    enable_razorpay_links = Column(Boolean, default=False, nullable=False, server_default="false")
+
     # Metadata / Statistics
     conversations_count = Column(JSON, default=dict, nullable=True)
 
@@ -83,6 +86,7 @@ class AIAgent(Base):
             "channel_settings": self.channel_settings or {},
             "ai_config": self.ai_config or {},
             "knowledge_config": self.knowledge_config or {},
+            "enable_razorpay_links": bool(self.enable_razorpay_links),
             "conversations_count": self.conversations_count or {},
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,

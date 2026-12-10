@@ -218,6 +218,7 @@ class IntegrationService:
             "calendar": {"connected": False, "email": None},
             "gmail": {"connected": False, "email": None, "accounts": [], "used": 0, "limit": 1},
             "zoho": {"connected": False, "account": None},
+            "razorpay": {"connected": False, "key_id_masked": None, "webhook_configured": False},
             "whatsapp": {"connected": False, "phone": None},
             "instagram": {"connected": False, "username": None},
             "twilio": {"connected": False, "phone": None}
@@ -236,6 +237,14 @@ class IntegrationService:
                 status["zoho"] = {
                     "connected": integration.is_active,
                     "account": integration.connected_account_id
+                }
+            elif integration.integration_type == "razorpay":
+                from app.services.integrations.razorpay_link_service import mask_key_id
+                is_conn = bool(integration.is_active and integration.connected_account_id and integration.access_token)
+                status["razorpay"] = {
+                    "connected": is_conn,
+                    "key_id_masked": mask_key_id(integration.connected_account_id) if is_conn else None,
+                    "webhook_configured": bool(integration.refresh_token) if is_conn else False,
                 }
         
         entitlement = EntitlementService.get_workspace_entitlement(db, ws_uuid)
@@ -370,6 +379,10 @@ class IntegrationService:
                 return True
             return False
             
+        elif norm_type == "razorpay":
+            from app.services.integrations.razorpay_link_service import disconnect_razorpay
+            return disconnect_razorpay(db, ws_uuid)
+
         else:
             if norm_type in ["gmail", "google_gmail"]:
                 db_types = ["google_gmail", "gmail"]

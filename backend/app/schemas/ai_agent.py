@@ -79,6 +79,7 @@ class AgentCreateRequest(BaseModel):
     channel_settings: Optional[Dict[str, Any]] = Field(default_factory=dict)
     ai_config: Optional[Dict[str, Any]] = Field(default_factory=dict)
     knowledge_config: Optional[Dict[str, Any]] = Field(default_factory=dict)
+    enable_razorpay_links: bool = False
     is_draft: bool = False
 
 
@@ -95,6 +96,7 @@ class AgentUpdateRequest(BaseModel):
     channel_settings: Optional[Dict[str, Any]] = None
     ai_config: Optional[Dict[str, Any]] = None
     knowledge_config: Optional[Dict[str, Any]] = None
+    enable_razorpay_links: Optional[bool] = None
     status: Optional[str] = None
     is_draft: Optional[bool] = None
 

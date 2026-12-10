@@ -42,6 +42,7 @@ from app.routers.workspace import router as workspace_router
 from app.routers.onboarding import router as onboarding_router
 from app.routers.ai_agents import router as ai_agents_router
 from app.routers.status import router as status_router
+from app.routers.razorpay_webhook import router as razorpay_webhook_router
 
 #Lifespan 
 @asynccontextmanager
@@ -221,6 +222,7 @@ app.include_router(brain.router, tags=["brain"])
 app.include_router(chat.router)
 app.include_router(dashboard.router,    prefix="/dashboard", tags=["dashboard"])
 app.include_router(integrations.router)
+app.include_router(integrations.router, prefix="/api")
 app.include_router(gmail.router)
 app.include_router(email.router)
 app.include_router(automation.router)
@@ -253,6 +255,7 @@ app.include_router(ai_agents_router)
 app.include_router(ai_agents_router, prefix="/api")
 app.include_router(status_router)
 app.include_router(status_router, prefix="/api")
+app.include_router(razorpay_webhook_router)
 
 # Static files for temp_uploads
 from fastapi.staticfiles import StaticFiles

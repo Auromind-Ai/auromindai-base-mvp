@@ -68,6 +68,13 @@ const GoogleCalendarIcon = ({ className = "w-11 h-11 sm:w-12 sm:h-12" }) => (
     </svg>
 );
 
+const RazorpayIcon = ({ className = "w-8 h-8 sm:w-9 sm:h-9 text-white" }) => (
+    <svg viewBox="0 0 48 48" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M27.2 6L18.4 33.8L12 42H21.2L34.4 6H27.2Z" fill="currentColor" />
+        <path d="M19.8 18.8L11.2 42H4.5L13.2 18.8H19.8Z" fill="currentColor" fillOpacity="0.7" />
+    </svg>
+);
+
 const CHANNELS_DATA = [
     {
         id: 'whatsapp',
@@ -162,6 +169,24 @@ const INTEGRATIONS_DATA = [
         type: 'integration',
         category: 'calendar',
     },
+    {
+        id: 'razorpay',
+        name: 'Razorpay',
+        subHeader: 'Payment Links',
+        badgeColor: 'bg-sky-500/20 text-white border border-sky-500/30',
+        description: 'Connect your own Razorpay account so AI agents can send instant payment links and auto-confirm paid orders.',
+        iconBg: 'from-[#1D4ED8] to-[#0EA5E9]',
+        cardBorderClass: 'border border-[#38BDF8]',
+        glowColor: 'rgba(56,189,248,0.18)',
+        hoverGlow: '0 0 25px rgba(56,189,248,0.55)',
+        categoryLabel: 'Payments',
+        categoryDot: 'bg-sky-400',
+        activeDotShadow: 'shadow-[0_0_6px_rgba(56,189,248,0.8)]',
+        connectBtnClass: 'border border-[#38BDF8]/70 text-white bg-black/60',
+        icon: RazorpayIcon,
+        type: 'integration',
+        category: 'payments',
+    },
 ];
 
 const ALL_ITEMS = [...CHANNELS_DATA, ...INTEGRATIONS_DATA];
@@ -186,6 +211,7 @@ const CATEGORY_OPTIONS = [
     { value: 'sms', label: 'SMS' },
     { value: 'email', label: 'Email' },
     { value: 'calendar', label: 'Calendar' },
+    { value: 'payments', label: 'Payments' },
 ];
 
 const TWILIO_STEPS = [
@@ -449,6 +475,168 @@ function TwilioOnboardingModal({
                             </button>
                         </div>
                     )}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function getRazorpayWebhookUrl(wsId) {
+    const id = wsId || '';
+    const envUrl = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_API_URL : '';
+    let base = 'http://localhost:8000';
+    if (envUrl && (envUrl.startsWith('http://') || envUrl.startsWith('https://'))) {
+        base = envUrl.replace(/\/api\/?$/, '').replace(/\/$/, '');
+    } else if (typeof window !== 'undefined') {
+        const isLocal = window.location.hostname.includes('localhost') || window.location.hostname.includes('127.0.0.1');
+        base = isLocal ? 'http://localhost:8000' : window.location.origin;
+    }
+    return `${base}/api/webhooks/razorpay/payment-link/${id}`;
+}
+
+function RazorpayConnectModal({
+    isOpen,
+    onClose,
+    razorpayForm,
+    setRazorpayForm,
+    showKeySecret,
+    setShowKeySecret,
+    showWebhookSecret,
+    setShowWebhookSecret,
+    submitting,
+    onSubmit,
+    webhookUrl,
+    copiedKey,
+    handleCopyText,
+}) {
+    if (!isOpen) return null;
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/85 backdrop-blur-md">
+            <div className="relative w-full max-w-[500px] max-h-[90vh] flex flex-col rounded-2xl overflow-hidden bg-gradient-to-br from-[#061224] via-[#0d0d0d] to-[#050914] border border-sky-500/25 shadow-[0_0_80px_rgba(56,189,248,0.15),0_24px_60px_rgba(0,0,0,0.65)]">
+                <div className="h-px w-full shrink-0 bg-gradient-to-r from-transparent via-[#38BDF8] to-transparent" />
+
+                <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-white/[0.06] shrink-0">
+                    <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#0EA5E9] flex items-center justify-center shadow-[0_0_12px_rgba(56,189,248,0.4)]">
+                            <RazorpayIcon className="w-5 h-5 text-white" />
+                        </div>
+                        <div>
+                            <h2 className="text-sm sm:text-base font-semibold text-white">Connect Razorpay</h2>
+                            <p className="text-[11px] text-white/50">Use your own Razorpay merchant keys</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="w-7 h-7 rounded-lg flex items-center justify-center bg-white/[0.05] border border-white/[0.07] hover:bg-white/10 transition-all cursor-pointer"
+                    >
+                        <X size={13} className="text-white/50" />
+                    </button>
+                </div>
+
+                <div className="px-5 py-4 overflow-y-auto custom-scrollbar flex-1 space-y-4">
+                    <div>
+                        <label className="block text-[11px] text-white/60 mb-1.5 font-medium">
+                            Key ID <span className="text-rose-400">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            placeholder="rzp_test_... or rzp_live_..."
+                            value={razorpayForm.key_id}
+                            onChange={(e) => setRazorpayForm((prev) => ({ ...prev, key_id: e.target.value }))}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs sm:text-sm text-white placeholder:text-white/25 outline-none focus:border-sky-400/60"
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block text-[11px] text-white/60 mb-1.5 font-medium">
+                            Key Secret <span className="text-rose-400">*</span>
+                        </label>
+                        <div className="relative">
+                            <input
+                                type={showKeySecret ? 'text' : 'password'}
+                                placeholder="Enter Razorpay Key Secret"
+                                value={razorpayForm.key_secret}
+                                onChange={(e) => setRazorpayForm((prev) => ({ ...prev, key_secret: e.target.value }))}
+                                className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white/[0.04] border border-white/10 text-xs sm:text-sm text-white placeholder:text-white/25 outline-none focus:border-sky-400/60"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowKeySecret(!showKeySecret)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white cursor-pointer"
+                            >
+                                {showKeySecret ? <EyeOff size={15} /> : <Eye size={15} />}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-[11px] text-white/60 mb-1.5 font-medium">
+                            Webhook Secret <span className="text-white/35">(for instant Paid status & WhatsApp confirmation)</span>
+                        </label>
+                        <div className="relative">
+                            <input
+                                type={showWebhookSecret ? 'text' : 'password'}
+                                placeholder="Paste Webhook Secret from Razorpay Dashboard"
+                                value={razorpayForm.webhook_secret}
+                                onChange={(e) => setRazorpayForm((prev) => ({ ...prev, webhook_secret: e.target.value }))}
+                                className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white/[0.04] border border-white/10 text-xs sm:text-sm text-white placeholder:text-white/25 outline-none focus:border-sky-400/60"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowWebhookSecret(!showWebhookSecret)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white cursor-pointer"
+                            >
+                                {showWebhookSecret ? <EyeOff size={15} /> : <Eye size={15} />}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-[11px] text-white/55 mb-1.5 uppercase tracking-wider font-medium">
+                            Your Workspace Webhook URL
+                        </label>
+                        <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/[0.03] border border-white/10">
+                            <span className="text-[11px] text-sky-300 font-mono truncate select-all">
+                                {webhookUrl}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => handleCopyText(webhookUrl, 'rzp_webhook_url')}
+                                className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+                                title="Copy Webhook URL"
+                            >
+                                {copiedKey === 'rzp_webhook_url' ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-sky-500/[0.06] border border-sky-500/20 space-y-1.5 text-[11px] text-white/70 leading-relaxed">
+                        <p className="font-semibold text-sky-300">Razorpay Dashboard Setup (3 steps):</p>
+                        <p>1. Go to Razorpay Dashboard → Account & Settings → Webhooks → Add New Webhook.</p>
+                        <p>2. Paste the Webhook URL above and enter/copy a Webhook Secret.</p>
+                        <p>3. Subscribe to <span className="text-white font-mono">payment_link.paid</span> and <span className="text-white font-mono">payment_link.expired</span>.</p>
+                    </div>
+                </div>
+
+                <div className="px-5 py-4 border-t border-white/[0.07] bg-black/40 flex items-center justify-end gap-3 shrink-0">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        disabled={submitting}
+                        className="px-4 py-2 rounded-xl text-xs font-medium text-white/70 bg-white/[0.06] hover:bg-white/10 border border-white/10 cursor-pointer"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onSubmit}
+                        disabled={submitting}
+                        className="px-5 py-2 rounded-xl text-xs sm:text-[13px] font-semibold text-white bg-gradient-to-r from-[#1D4ED8] to-[#0EA5E9] hover:brightness-110 disabled:opacity-50 transition-all cursor-pointer"
+                    >
+                        {submitting ? 'Verifying...' : 'Test & Connect'}
+                    </button>
                 </div>
             </div>
         </div>
@@ -771,6 +959,40 @@ function ChannelDetailsModal({
                         </>
                     )}
 
+                    {item.id === 'razorpay' && (
+                        <>
+                            <div>
+                                <label className="block text-[10px] sm:text-[11px] text-white/50 mb-1 uppercase tracking-wider font-medium">
+                                    Connected Razorpay Key ID
+                                </label>
+                                <div className="flex items-center justify-between gap-2 p-2.5 sm:p-3 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+                                    <span className="text-xs sm:text-[13px] text-sky-400 font-mono font-medium truncate">
+                                        {info || "Connected"}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-[10px] sm:text-[11px] text-white/50 mb-1 uppercase tracking-wider font-medium">
+                                    Webhook URL
+                                </label>
+                                <div className="flex items-center justify-between gap-2 p-2.5 sm:p-3 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+                                    <span className="text-[11px] text-white/80 font-mono truncate">
+                                        {getRazorpayWebhookUrl(typeof window !== 'undefined' ? (localStorage.getItem('workspace_id') || '') : '')}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleCopyText(getRazorpayWebhookUrl(typeof window !== 'undefined' ? (localStorage.getItem('workspace_id') || '') : ''), 'rzp_details_webhook')}
+                                        title="Copy Webhook URL"
+                                        className="p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+                                    >
+                                        {copiedKey === 'rzp_details_webhook' ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
+                                    </button>
+                                </div>
+                            </div>
+                        </>
+                    )}
+
                     <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] text-[11px] text-white/45 leading-relaxed">
                         Credentials and tokens are encrypted and managed securely for your workspace.
                     </div>
@@ -812,18 +1034,25 @@ function ChannelsContent() {
     const effectiveWorkspaceId = workspace?.id || workspaceId || (typeof window !== 'undefined' ? localStorage.getItem('workspace_id') : null);
 
     const [statuses, setStatuses] = useState(() => {
-        if (typeof window === 'undefined') return { whatsapp: false, instagram: false, gmail: false, twilio: false, google_calendar: false };
+        if (typeof window === 'undefined') return { whatsapp: false, instagram: false, gmail: false, twilio: false, google_calendar: false, razorpay: false };
         return {
             whatsapp: localStorage.getItem("whatsapp_connected") === "true",
             instagram: localStorage.getItem("instagram_connected") === "true",
             gmail: false,
             twilio: localStorage.getItem("twilio_connected") === "true",
-            google_calendar: false
+            google_calendar: false,
+            razorpay: false,
         };
     });
     const [connecting, setConnecting] = useState(null);
     const [disconnectModal, setDisconnectModal] = useState(null);
     const [disconnecting, setDisconnecting] = useState(false);
+
+    const [razorpayModalOpen, setRazorpayModalOpen] = useState(false);
+    const [razorpayForm, setRazorpayForm] = useState({ key_id: '', key_secret: '', webhook_secret: '' });
+    const [showRazorpaySecret, setShowRazorpaySecret] = useState(false);
+    const [showRazorpayWebhookSecret, setShowRazorpayWebhookSecret] = useState(false);
+    const [razorpaySubmitting, setRazorpaySubmitting] = useState(false);
 
     const [twilioStep, setTwilioStep] = useState(null);
     const [twilioForm, setTwilioForm] = useState({ sid: '', token: '', phone: '' });
@@ -878,7 +1107,7 @@ function ChannelsContent() {
     const isChannelAllowed = useCallback((channelId) => {
         if (!allowedChannels) return true; // default true while loading
         const ch = (channelId || '').toLowerCase().trim();
-        if (ch === 'gmail' || ch === 'google_calendar') return true;
+        if (ch === 'gmail' || ch === 'google_calendar' || ch === 'razorpay') return true;
         if (allowedChannels.includes('all') || allowedChannels.length >= 3) return true;
         return allowedChannels.includes(ch);
     }, [allowedChannels]);
@@ -947,12 +1176,18 @@ function ChannelsContent() {
                 ...prev,
                 gmail: data.gmail?.connected || false,
                 google_calendar: data.calendar?.connected || false,
+                razorpay: data.razorpay?.connected || false,
                 whatsapp: data.whatsapp?.connected || false,
                 instagram: data.instagram?.connected || false,
                 twilio: data.twilio?.connected || false,
             }));
             if (data.gmail?.email) setConnectedInfo(prev => ({ ...prev, gmail: data.gmail.email }));
             if (data.calendar?.email) setConnectedInfo(prev => ({ ...prev, google_calendar: data.calendar.email }));
+            if (data.razorpay?.connected && data.razorpay?.key_id_masked) {
+                setConnectedInfo(prev => ({ ...prev, razorpay: data.razorpay.key_id_masked }));
+            } else {
+                setConnectedInfo(prev => ({ ...prev, razorpay: null }));
+            }
            
             if (data.whatsapp?.connected) {
                 const phone = data.whatsapp.phone || data.whatsapp.display_number || "Connected";
@@ -1246,6 +1481,8 @@ function ChannelsContent() {
         try {
             if (['twilio', 'whatsapp', 'instagram'].includes(integrationId)) {
                 await api.disconnectChannel(integrationId, workspace?.id || effectiveWorkspaceId);
+            } else if (integrationId === 'razorpay') {
+                await api.disconnectRazorpay(workspace?.id || effectiveWorkspaceId);
             } else {
                 const backendId = integrationId === 'google_calendar' ? 'calendar' : integrationId;
                 await api.disconnectGoogleIntegration(backendId, workspace?.id || effectiveWorkspaceId);
@@ -1281,6 +1518,7 @@ function ChannelsContent() {
                 whatsapp: 'WhatsApp Business',
                 google_calendar: 'Google Calendar',
                 gmail: 'Gmail',
+                razorpay: 'Razorpay',
                 instagram: 'Instagram',
                 twilio: 'Twilio'
             };
@@ -1292,6 +1530,7 @@ function ChannelsContent() {
                 whatsapp: 'WhatsApp Business',
                 google_calendar: 'Google Calendar',
                 gmail: 'Gmail',
+                razorpay: 'Razorpay',
                 instagram: 'Instagram',
                 twilio: 'Twilio'
             };
@@ -1366,6 +1605,12 @@ function ChannelsContent() {
         if (id === 'instagram')       startInstagramLogin();
         if (id === 'gmail')           connectIntegration('gmail');
         if (id === 'google_calendar') connectIntegration('google_calendar');
+        if (id === 'razorpay') {
+            setRazorpayForm({ key_id: '', key_secret: '', webhook_secret: '' });
+            setShowRazorpaySecret(false);
+            setShowRazorpayWebhookSecret(false);
+            setRazorpayModalOpen(true);
+        }
         if (id === 'twilio') {
             const savedPhone = localStorage.getItem("twilio_phone") || '';
             setTwilioForm({ sid: '', token: '', phone: savedPhone });
@@ -1892,6 +2137,49 @@ function ChannelsContent() {
                     submitTwilio={submitTwilio}
                 />
 
+                {/* Razorpay Modal */}
+                <RazorpayConnectModal
+                    isOpen={razorpayModalOpen}
+                    onClose={() => setRazorpayModalOpen(false)}
+                    razorpayForm={razorpayForm}
+                    setRazorpayForm={setRazorpayForm}
+                    showKeySecret={showRazorpaySecret}
+                    setShowKeySecret={setShowRazorpaySecret}
+                    showWebhookSecret={showRazorpayWebhookSecret}
+                    setShowWebhookSecret={setShowRazorpayWebhookSecret}
+                    submitting={razorpaySubmitting}
+                    webhookUrl={getRazorpayWebhookUrl(workspace?.id || effectiveWorkspaceId)}
+                    copiedKey={copiedKey}
+                    handleCopyText={handleCopyText}
+                    onSubmit={async () => {
+                        if (!razorpayForm.key_id.trim() || !razorpayForm.key_secret.trim()) {
+                            showToast('Please enter both Razorpay Key ID and Key Secret', 'error');
+                            return;
+                        }
+                        setRazorpaySubmitting(true);
+                        try {
+                            const res = await api.connectRazorpay(
+                                {
+                                    key_id: razorpayForm.key_id.trim(),
+                                    key_secret: razorpayForm.key_secret.trim(),
+                                    webhook_secret: razorpayForm.webhook_secret.trim() || null,
+                                },
+                                workspace?.id || effectiveWorkspaceId
+                            );
+                            setStatuses((prev) => ({ ...prev, razorpay: true }));
+                            if (res?.key_id_masked) {
+                                setConnectedInfo((prev) => ({ ...prev, razorpay: res.key_id_masked }));
+                            }
+                            setRazorpayModalOpen(false);
+                            showToast('Razorpay connected successfully!', 'success');
+                        } catch (err) {
+                            showToast(err?.message || 'Failed to connect Razorpay', 'error');
+                        } finally {
+                            setRazorpaySubmitting(false);
+                        }
+                    }}
+                />
+
                 {/* Channel Connection Details Modal */}
                 <ChannelDetailsModal
                     item={selectedChannelDetails}
@@ -1945,7 +2233,9 @@ function ChannelsContent() {
                                                 ? "Instagram"
                                                 : disconnectModal === "twilio"
                                                     ? "Twilio"
-                                                    : disconnectModal}
+                                                    : disconnectModal === "razorpay"
+                                                        ? "Razorpay"
+                                                        : disconnectModal}
                                 ?
                             </h2>
 
