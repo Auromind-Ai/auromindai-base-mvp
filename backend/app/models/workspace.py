@@ -73,6 +73,10 @@ class Workspace(Base):
     twilio_phone_number = Column(String(50), nullable=True)
     twilio_messaging_service_sid = Column(String(255), nullable=True)
 
+    # Per-channel Inbox AI auto-reply selection:
+    # e.g. {"whatsapp": {"enabled": true, "agent_id": "<uuid>"}, ...}
+    inbox_ai_config = Column(JSON, nullable=True, default=None)
+
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

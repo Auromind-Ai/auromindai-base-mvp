@@ -122,3 +122,9 @@ class AgentTestChatResponse(BaseModel):
     model_used: str
     sources_used: List[str] = Field(default_factory=list)
     execution_time_ms: int = 0
+
+
+class InboxAIConfigUpdateRequest(BaseModel):
+    channel: str = Field(default="whatsapp")
+    enabled: bool
+    agent_id: Optional[str] = None

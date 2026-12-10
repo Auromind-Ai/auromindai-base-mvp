@@ -66,3 +66,18 @@ export async function validateUserApiKey(payload, workspaceId) {
   const ws = getActiveWorkspaceId(workspaceId);
   return client.post(`/api/agents/meta/validate-key?workspace_id=${encodeURIComponent(ws || '')}`, payload);
 }
+
+export async function getInboxAIConfig(workspaceId, channel = 'whatsapp') {
+  const ws = getActiveWorkspaceId(workspaceId);
+  return client.get(
+    `/api/agents/inbox-config?workspace_id=${encodeURIComponent(ws || '')}&channel=${encodeURIComponent(channel || 'whatsapp')}`
+  );
+}
+
+export async function updateInboxAIConfig(payload, workspaceId) {
+  const ws = getActiveWorkspaceId(workspaceId);
+  return client.put(
+    `/api/agents/inbox-config?workspace_id=${encodeURIComponent(ws || '')}`,
+    payload
+  );
+}

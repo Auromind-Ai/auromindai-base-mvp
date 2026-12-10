@@ -69,9 +69,24 @@ class _LRULockCache:
 
 _conversation_locks = _LRULockCache(max_size=10_000)
 
-# Configurable fallback message
+# Configurable fallback message (for actual execution errors)
 def get_flow_fallback_message() -> str:
-    return config_service.get("flow_fallback_message") or "Please select one of the options above..."
+    return config_service.get("flow_fallback_message") or "Sorry, something went wrong. Please try again."
+
+
+def get_button_mismatch_message(buttons: Optional[List[Dict[str, Any]]] = None) -> str:
+    custom = config_service.get("flow_button_mismatch_message")
+    if custom:
+        return custom
+    labels = [
+        str(b.get("label") or "").strip()
+        for b in (buttons or [])
+        if isinstance(b, dict) and str(b.get("label") or "").strip()
+    ]
+    if labels:
+        options_str = ", ".join(labels[:3])
+        return f"Please select one of the options above ({options_str}) to continue."
+    return "Please select one of the options above to continue."
 EXECUTION_LEASE_SECONDS = 120
 
 class ConversationExecutionBusy(Exception):
@@ -343,7 +358,7 @@ class FlowServiceV2:
                     self._persist_state(db, state)
                     _trigger_send_next(conversation.id, countdown=1)
                     return True
-                else:
+                elif state.pending_button:
                     if state.active_flow_id:
                         flow = (
                             db.query(AutomationFlow)
@@ -398,16 +413,114 @@ class FlowServiceV2:
                                 _trigger_send_next(conversation.id, countdown=1)
                                 return True
 
-                        # If no fallback target, keep pending button active so timeouts and subsequent valid button clicks continue to work
+                        # No explicit fallback edge: try selected Inbox AI Agent so off-flow questions get answered
+                        # while preserving pending_button so the customer can still tap a button later.
+                        pending_buttons_snapshot = list((state.pending_button or {}).get("buttons") or [])
+                        pending_button_snapshot = dict(state.pending_button or {})
+                        saved_runtime_ctx = dict(state.runtime_context or {})
+                        saved_active_flow_id = state.active_flow_id
+                        saved_current_node_id = state.current_node_id
+                        try:
+                            db.commit()
+                        except Exception:
+                            db.rollback()
+
+                        handled_by_agent = await self._handle_ai_agent_auto_reply(
+                            db=db,
+                            conversation=conversation,
+                            inbound_text=inbound_text,
+                            metadata=metadata,
+                        )
+                        if hasattr(state, "_sa_instance_state"):
+                            try:
+                                db.refresh(state)
+                            except Exception:
+                                pass
+
+                        if handled_by_agent:
+                            state.active_flow_id = saved_active_flow_id
+                            state.current_node_id = saved_current_node_id
+                            state.pending_button = pending_button_snapshot
+                            state.button_expires_at = datetime.now(timezone.utc) + timedelta(minutes=30)
+                            ctx = dict(saved_runtime_ctx)
+                            ctx["ai_handoff_during_button"] = True
+                            ctx["button_mismatch_count"] = 0
+                            if ctx.get("pending_timeout"):
+                                ctx["pending_timeout"] = None
+                                try:
+                                    db.query(ScheduledResume).filter(
+                                        ScheduledResume.conversation_id == conversation.id,
+                                        ScheduledResume.status == "pending",
+                                    ).update({"status": "cancelled"}, synchronize_session=False)
+                                    db.flush()
+                                except Exception:
+                                    pass
+                                self._cancel_queued_timeout_messages(db, conversation.id)
+                            state.runtime_context = ctx
+                            flag_modified(state, "runtime_context")
+                            self._persist_state(db, state)
+                            logger.info(
+                                "Button mismatch handled by selected AI Agent for conv=%s; pending_button preserved & extended.",
+                                conversation.id,
+                            )
+                            return True
+
+                        # AI Agent did not handle (OFF / unavailable): never send a crash error for user text mismatch.
+                        ctx = dict(state.runtime_context or {})
+                        mismatch_count = int(ctx.get("button_mismatch_count") or 0) + 1
+                        ctx["button_mismatch_count"] = mismatch_count
+                        state.runtime_context = ctx
+                        flag_modified(state, "runtime_context")
+
+                        if mismatch_count >= 3:
+                            logger.info(
+                                "Reached %d button mismatches without AI fallback for conv=%s. Exiting button menu cleanly.",
+                                mismatch_count,
+                                conversation.id,
+                            )
+                            state.active_flow_id = None
+                            state.current_node_id = None
+                            state.pending_button = None
+                            state.button_expires_at = None
+                            if ctx.get("pending_timeout"):
+                                ctx["pending_timeout"] = None
+                                try:
+                                    db.query(ScheduledResume).filter(
+                                        ScheduledResume.conversation_id == conversation.id,
+                                        ScheduledResume.status == "pending",
+                                    ).update({"status": "cancelled"}, synchronize_session=False)
+                                    db.flush()
+                                except Exception:
+                                    pass
+                                self._cancel_queued_timeout_messages(db, conversation.id)
+                            ctx.pop("button_mismatch_count", None)
+                            ctx.pop("ai_handoff_during_button", None)
+                            state.runtime_context = ctx
+                            flag_modified(state, "runtime_context")
+                            await self._queue_outbound_message(
+                                db=db,
+                                conversation_id=conversation.id,
+                                to_number=self._get_conversation_destination(conversation),
+                                body="Got it — I've closed the menu options. Feel free to send your question or type a keyword to start again.",
+                                metadata={"source": "button_mismatch_exit"},
+                                msg_sequence=[0],
+                                execution_token=execution_token,
+                                state=state,
+                            )
+                            self._persist_state(db, state)
+                            _trigger_send_next(conversation.id, countdown=1)
+                            return True
+
+                        # 1st/2nd mismatch: keep pending button and timeout intact, send friendly prompt
                         logger.info(
-                            f"Button mismatch on node with no fallback target. "
-                            f"Keeping pending button state active and sending fallback message."
+                            "Button mismatch (%d) on node with no fallback target and AI unavailable. Sending guidance prompt.",
+                            mismatch_count,
                         )
                         await self._queue_outbound_message(
                             db=db,
                             conversation_id=conversation.id,
                             to_number=self._get_conversation_destination(conversation),
-                            body=get_flow_fallback_message(),
+                            body=get_button_mismatch_message(pending_buttons_snapshot),
                             metadata={
                                 "source": "button_mismatch_fallback",
                             },
@@ -418,6 +531,17 @@ class FlowServiceV2:
                         self._persist_state(db, state)
                         _trigger_send_next(conversation.id, countdown=1)
                         return True
+                else:
+                    # Expired AI-handed-off button was silently cleared for free text: recompute mid-conversation
+                    is_mid_conversation = (
+                        state.active_flow_id is not None
+                        and (
+                            state.current_node_id is not None
+                            or state.pending_button is not None
+                            or state.pending_question is not None
+                            or (state.runtime_context or {}).get("pending_timeout") is not None
+                        )
+                    )
 
             # pending question reply 
             if state.pending_question:
@@ -1265,60 +1389,29 @@ class FlowServiceV2:
     ) -> bool:
         
         try:
-            from app.models.ai_agent import AIAgent
             from app.services.ai.agent_executor import execute_agent_conversation
+            from app.services.ai.channel_agent_resolver import (
+                normalize_channel_name,
+                resolve_channel_ai_agent,
+            )
             from app.services.inbox.message_service import MessageService
             from app.models.message import Message, SenderType
             from app.models.ai_action import Lead
-            from datetime import datetime, timezone
 
-            # 1. Fetch active AI Agent for this workspace
-            agent = (
-                db.query(AIAgent)
-                .filter(
-                    AIAgent.workspace_id == conversation.workspace_id,
-                    AIAgent.status == "active",
-                    AIAgent.is_draft == False,
-                )
-                .order_by(AIAgent.updated_at.desc())
-                .first()
+            channel_name = normalize_channel_name(conversation.channel)
+
+            # 1. Resolve the single authorized AI Agent for this workspace & channel
+            agent = resolve_channel_ai_agent(
+                db,
+                conversation.workspace_id,
+                channel_name,
+                require_auto_reply=True,
             )
             if not agent:
                 return False
 
-            # 2. Check channel enablement (whatsapp, instagram, twilio)
-            channel_val = (
-                conversation.channel.value
-                if hasattr(conversation.channel, "value")
-                else str(conversation.channel)
-            )
-            channel_name = channel_val.lower()
-
-            if channel_name in ("meta_whatsapp", "whatsapp_business"):
-                channel_name = "whatsapp"
-            elif channel_name in ("ig", "instagram_direct"):
-                channel_name = "instagram"
-            elif channel_name in ("sms", "twilio_sms"):
-                channel_name = "twilio"
-
             channels_config = agent.channels_config or {}
-            ch_cfg = channels_config.get(channel_name, {})
-            if not ch_cfg.get("enabled", False):
-                logger.info(
-                    "[AIAgent Auto-Reply] Channel '%s' is not enabled on active agent '%s'",
-                    channel_name,
-                    agent.name,
-                )
-                return False
-
-            # 3. Check auto_reply toggle in channel_settings
             channel_settings = agent.channel_settings or {}
-            if not channel_settings.get("auto_reply", True):
-                logger.info(
-                    "[AIAgent Auto-Reply] auto_reply toggle is off on agent '%s'",
-                    agent.name,
-                )
-                return False
 
             # 4. Fetch recent conversation history for LLM context
             recent_msgs = (
@@ -1519,6 +1612,26 @@ class FlowServiceV2:
             if expires_at.tzinfo is None:
                 expires_at = expires_at.replace(tzinfo=timezone.utc)
             if expires_at < now:
+                ai_handoff = bool((state.runtime_context or {}).get("ai_handoff_during_button"))
+                is_interactive = bool(
+                    metadata.get("interactive_value") or metadata.get("interactive_label")
+                )
+                if ai_handoff and not is_interactive:
+                    logger.info(
+                        "Clearing expired AI-handed-off pending_button on free-text message | conversation=%s",
+                        conversation.id,
+                    )
+                    state.active_flow_id = None
+                    state.current_node_id = None
+                    state.pending_button = None
+                    state.button_expires_at = None
+                    if state.runtime_context:
+                        state.runtime_context.pop("ai_handoff_during_button", None)
+                        state.runtime_context.pop("button_mismatch_count", None)
+                        if hasattr(state, "_sa_instance_state"):
+                            flag_modified(state, "runtime_context")
+                    return False
+
                 logger.info(" Button expired | conversation=%s", conversation.id)
                 state.pending_button = None
                 state.button_expires_at = None
@@ -1596,6 +1709,15 @@ class FlowServiceV2:
 
         state.pending_button = None
         state.button_expires_at = None
+        if state.runtime_context:
+            had_keys = (
+                "button_mismatch_count" in state.runtime_context
+                or "ai_handoff_during_button" in state.runtime_context
+            )
+            state.runtime_context.pop("button_mismatch_count", None)
+            state.runtime_context.pop("ai_handoff_during_button", None)
+            if had_keys and hasattr(state, "_sa_instance_state"):
+                flag_modified(state, "runtime_context")
         if (state.runtime_context or {}).get("pending_timeout"):
             state.runtime_context["pending_timeout"] = None
             db.query(ScheduledResume).filter(

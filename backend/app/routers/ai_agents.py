@@ -12,14 +12,23 @@ from app.core.security import verify_workspace_access, to_uuid
 from app.models.ai_agent import AIAgent
 from app.models.brain import BrainEntry
 from app.models.model_configs import ModelConfig
+from app.models.workspace import Workspace
 from app.services.config_service import config_service
 from app.services.ai.agent_executor import execute_agent_conversation
+from app.services.ai.channel_agent_resolver import (
+    SUPPORTED_INBOX_CHANNELS,
+    build_inbox_ai_config_payload,
+    is_agent_eligible_for_channel,
+    normalize_channel_name,
+)
+from sqlalchemy.orm.attributes import flag_modified
 from app.schemas.ai_agent import (
     AgentCreateRequest,
     AgentUpdateRequest,
     AgentStatusUpdateRequest,
     AgentTestChatRequest,
     AgentTestChatResponse,
+    InboxAIConfigUpdateRequest,
     ValidateKeyRequest,
     ValidateKeyResponse
 )
@@ -468,6 +477,106 @@ async def list_agents(
 
     agents = query.order_by(AIAgent.created_at.desc()).all()
     return {"agents": [a.to_dict() for a in agents]}
+
+
+@router.get("/inbox-config")
+async def get_inbox_ai_config(
+    workspace_id: Optional[str] = None,
+    channel: str = Query("whatsapp"),
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    """Return workspace per-channel Inbox AI auto-reply state and eligible agents."""
+    ws_id = verify_workspace_access(
+        current_user,
+        db,
+        workspace_id,
+        required_permission=("inbox.conversations", "ai.chat"),
+    )
+    workspace = db.query(Workspace).filter(Workspace.id == to_uuid(ws_id)).first()
+    if not workspace:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+
+    return build_inbox_ai_config_payload(db, workspace, channel)
+
+
+@router.put("/inbox-config")
+async def update_inbox_ai_config(
+    payload: InboxAIConfigUpdateRequest,
+    workspace_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    """Enable/disable Inbox AI auto-reply and bind a single channel-validated agent."""
+    ws_id = verify_workspace_access(
+        current_user,
+        db,
+        workspace_id,
+        required_permission=("inbox.conversations", "ai.chat"),
+    )
+    ws_uuid = to_uuid(ws_id)
+    workspace = db.query(Workspace).filter(Workspace.id == ws_uuid).first()
+    if not workspace:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+
+    channel_name = normalize_channel_name(payload.channel)
+    if channel_name not in SUPPORTED_INBOX_CHANNELS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported channel '{payload.channel}'. Must be one of: {', '.join(SUPPORTED_INBOX_CHANNELS)}.",
+        )
+
+    existing_cfg = dict(workspace.inbox_ai_config or {}) if isinstance(workspace.inbox_ai_config, dict) else {}
+    prev_entry = existing_cfg.get(channel_name) if isinstance(existing_cfg.get(channel_name), dict) else {}
+
+    selected_agent_id = payload.agent_id or prev_entry.get("agent_id")
+    if payload.enabled:
+        if not selected_agent_id:
+            raise HTTPException(
+                status_code=400,
+                detail="Please select an active AI Agent enabled for this channel before turning ON auto-reply.",
+            )
+        agent_uuid = to_uuid(selected_agent_id)
+        if not agent_uuid:
+            raise HTTPException(status_code=400, detail="Invalid agent_id format.")
+
+        agent = (
+            db.query(AIAgent)
+            .filter(AIAgent.id == agent_uuid, AIAgent.workspace_id == ws_uuid)
+            .first()
+        )
+        if not agent:
+            raise HTTPException(status_code=404, detail="Selected AI Agent not found in this workspace.")
+
+        eligible, reason = is_agent_eligible_for_channel(
+            agent, channel_name, require_auto_reply=True
+        )
+        if not eligible:
+            raise HTTPException(status_code=400, detail=reason or "Agent is not eligible for this channel.")
+
+        selected_agent_id = str(agent.id)
+    elif selected_agent_id:
+        agent_uuid = to_uuid(selected_agent_id)
+        if agent_uuid:
+            agent = (
+                db.query(AIAgent)
+                .filter(AIAgent.id == agent_uuid, AIAgent.workspace_id == ws_uuid)
+                .first()
+            )
+            selected_agent_id = str(agent.id) if agent else None
+        else:
+            selected_agent_id = None
+
+    existing_cfg[channel_name] = {
+        "enabled": bool(payload.enabled),
+        "agent_id": selected_agent_id,
+    }
+    workspace.inbox_ai_config = existing_cfg
+    flag_modified(workspace, "inbox_ai_config")
+    db.commit()
+    db.refresh(workspace)
+
+    return build_inbox_ai_config_payload(db, workspace, channel_name)
 
 
 @router.get("/{agent_id}")

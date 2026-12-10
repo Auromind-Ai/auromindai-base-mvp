@@ -23,6 +23,7 @@ import { insertDateSeparators } from '@/lib/dateUtils';
 import ConvertLeadModal from '@/components/leads/ConvertLeadModal';
 import CloseConversationModal from '@/components/inbox/CloseConversationModal';
 import NewChatModal from '@/components/inbox/NewChatModal';
+import InboxAIAgentControl from '@/components/inbox/InboxAIAgentControl';
 import api from '@/lib/api';
 import Preloader, { RazorpaySpinner } from '@/components/Preloader';
 import { SYSTEM_TIERS, AGENT_LABELS } from '@/lib/labelStyles';
@@ -483,6 +484,12 @@ function ConversationSidebar({
     onOpenNewChat,
     channelStatuses = {},
     onRefresh,
+    aiConfig = null,
+    aiAgents = [],
+    aiConfigLoading = false,
+    aiConfigSaving = false,
+    onToggleInboxAI,
+    onSelectInboxAIAgent,
 }) {
     const [searchQuery, setSearchQuery] = useState('');
     const containerRef = useRef(null);
@@ -877,6 +884,18 @@ function ConversationSidebar({
                         </AnimatePresence>
                     </div>
                 </div>
+
+                {/* Channel-scoped AI Agent Auto-Reply Toggle & Selector */}
+                <InboxAIAgentControl
+                    channelId={ch?.id || 'whatsapp'}
+                    channelLabel={currentChannelLabel}
+                    config={aiConfig}
+                    agents={aiAgents}
+                    loading={aiConfigLoading}
+                    saving={aiConfigSaving}
+                    onToggle={onToggleInboxAI}
+                    onSelectAgent={onSelectInboxAIAgent}
+                />
 
                 {/* Search Bar Row with Purple Compose Button (Matching User Reference Image) */}
                 <div className="flex items-center gap-2 mb-3">
@@ -2736,6 +2755,69 @@ function InboxContent() {
         };
     });
 
+    const [inboxAiConfig, setInboxAiConfig] = useState(null);
+    const [inboxAiAgents, setInboxAiAgents] = useState([]);
+    const [inboxAiSaving, setInboxAiSaving] = useState(false);
+
+    useEffect(() => {
+        const wsId = workspace?.id || workspaceId;
+        if (!wsId) return;
+        let active = true;
+        const targetChannel = ch?.id || 'whatsapp';
+        api.getInboxAIConfig(wsId, targetChannel)
+            .then((data) => {
+                if (active && channelRef.current?.id === targetChannel && data) {
+                    setInboxAiConfig(data.active_channel_config || null);
+                    setInboxAiAgents(Array.isArray(data.agents) ? data.agents : []);
+                }
+            })
+            .catch((err) => {
+                console.error("Failed to load Inbox AI config:", err);
+            });
+        return () => {
+            active = false;
+        };
+    }, [workspace, workspaceId, ch]);
+
+    const saveInboxAIConfig = useCallback(async (nextEnabled, agentId, fallbackErrorMsg) => {
+        const wsId = workspace?.id || workspaceId;
+        if (!wsId) return;
+        const targetChannel = ch?.id || 'whatsapp';
+        const channelLabel = ch?.label || targetChannel;
+        try {
+            setInboxAiSaving(true);
+            const data = await api.updateInboxAIConfig(
+                { channel: targetChannel, enabled: Boolean(nextEnabled), agent_id: agentId || null },
+                wsId
+            );
+            setInboxAiConfig(data?.active_channel_config || null);
+            setInboxAiAgents(Array.isArray(data?.agents) ? data.agents : []);
+            const agentName = data?.active_channel_config?.effective_agent_name;
+            showToast(
+                nextEnabled
+                    ? `AI Agent${agentName ? ` (${agentName})` : ''} enabled for ${channelLabel}`
+                    : `AI Agent auto-reply paused for ${channelLabel}`
+            );
+        } catch (err) {
+            showToast(err?.message || fallbackErrorMsg);
+        } finally {
+            setInboxAiSaving(false);
+        }
+    }, [workspace, workspaceId, ch]);
+
+    const handleToggleInboxAI = useCallback(
+        (nextEnabled, agentId) => saveInboxAIConfig(nextEnabled, agentId, 'Failed to update AI Agent setting'),
+        [saveInboxAIConfig]
+    );
+
+    const handleSelectInboxAIAgent = useCallback(
+        (agentId) => {
+            if (!agentId) return;
+            return saveInboxAIConfig(true, agentId, 'Failed to select AI Agent');
+        },
+        [saveInboxAIConfig]
+    );
+
     useEffect(() => {
         const wsId = workspace?.id || workspaceId;
         if (!wsId) return;
@@ -3834,6 +3916,12 @@ function InboxContent() {
         lastMessageMap,
         currentUser: user,
         channelStatuses,
+        aiConfig: inboxAiConfig,
+        aiAgents: inboxAiAgents,
+        aiConfigLoading: false,
+        aiConfigSaving: inboxAiSaving,
+        onToggleInboxAI: handleToggleInboxAI,
+        onSelectInboxAIAgent: handleSelectInboxAIAgent,
         onOpenNewChat: () => setIsNewChatOpen(true),
         onRefresh: async () => {
             await fetchConversations();

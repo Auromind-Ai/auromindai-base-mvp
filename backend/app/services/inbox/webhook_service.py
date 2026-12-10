@@ -901,36 +901,20 @@ class WebhookService:
             # Check if active AI agent in workspace has disabled sync_crm
             should_sync_crm = True
             try:
-                from app.models.ai_agent import AIAgent
-                active_agent = (
-                    db.query(AIAgent)
-                    .filter(
-                        AIAgent.workspace_id == to_uuid(workspace_id),
-                        AIAgent.status == "active",
-                        AIAgent.is_draft == False,
-                    )
-                    .order_by(AIAgent.updated_at.desc())
-                    .first()
+                from app.services.ai.channel_agent_resolver import (
+                    normalize_channel_name,
+                    resolve_channel_ai_agent,
+                )
+                ch_key = normalize_channel_name(normalized_channel)
+                active_agent = resolve_channel_ai_agent(
+                    db,
+                    workspace_id,
+                    ch_key,
+                    require_auto_reply=False,
                 )
                 if active_agent:
-                    ch_val = (
-                        normalized_channel.value.lower()
-                        if hasattr(normalized_channel, "value")
-                        else str(normalized_channel).lower()
-                    )
-                    if ch_val in ("meta_whatsapp", "whatsapp_business"):
-                        ch_key = "whatsapp"
-                    elif ch_val in ("ig", "instagram_direct"):
-                        ch_key = "instagram"
-                    elif ch_val in ("sms", "twilio_sms"):
-                        ch_key = "twilio"
-                    else:
-                        ch_key = ch_val
-
-                    channels_config = active_agent.channels_config or {}
-                    ch_enabled = channels_config.get(ch_key, {}).get("enabled", False)
                     channel_settings = active_agent.channel_settings or {}
-                    if ch_enabled and channel_settings.get("sync_crm") is False:
+                    if channel_settings.get("sync_crm") is False:
                         should_sync_crm = False
                         logger.info(
                             "[%s] sync_crm is disabled on active AI Agent '%s'. Skipping CRM lead sync.",
