@@ -68,12 +68,16 @@ const GoogleCalendarIcon = ({ className = "w-11 h-11 sm:w-12 sm:h-12" }) => (
     </svg>
 );
 
-const RazorpayIcon = ({ className = "w-8 h-8 sm:w-9 sm:h-9 text-white" }) => (
-    <svg viewBox="0 0 48 48" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M27.2 6L18.4 33.8L12 42H21.2L34.4 6H27.2Z" fill="currentColor" />
-        <path d="M19.8 18.8L11.2 42H4.5L13.2 18.8H19.8Z" fill="currentColor" fillOpacity="0.7" />
-    </svg>
+
+const RazorpayIcon = ({ className = "w-8 h-8 sm:w-9 sm:h-9" }) => (
+    <img
+        src="/images/Razorpay.svg"
+        alt="Razorpay"
+        className={`${className} object-contain brightness-0 invert`}
+    />
 );
+
+
 
 const CHANNELS_DATA = [
     {
@@ -545,7 +549,7 @@ function RazorpayConnectModal({
                             placeholder="rzp_test_... or rzp_live_..."
                             value={razorpayForm.key_id}
                             onChange={(e) => setRazorpayForm((prev) => ({ ...prev, key_id: e.target.value }))}
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs sm:text-sm text-white placeholder:text-white/25 outline-none focus:border-sky-400/60"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs sm:text-sm text-white placeholder:text-white/25 outline-none focus:border-sky-400/60 autofill:[-webkit-text-fill-color:#fff] autofill:[-webkit-box-shadow:0_0_0_1000px_#11131c_inset]"
                         />
                     </div>
 
@@ -559,8 +563,7 @@ function RazorpayConnectModal({
                                 placeholder="Enter Razorpay Key Secret"
                                 value={razorpayForm.key_secret}
                                 onChange={(e) => setRazorpayForm((prev) => ({ ...prev, key_secret: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white/[0.04] border border-white/10 text-xs sm:text-sm text-white placeholder:text-white/25 outline-none focus:border-sky-400/60"
-                            />
+                                className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white/[0.04] border border-white/10 text-xs sm:text-sm text-white placeholder:text-white/25 outline-none focus:border-sky-400/60 autofill:[-webkit-text-fill-color:#fff] autofill:[-webkit-box-shadow:0_0_0_1000px_#11131c_inset]"                            />
                             <button
                                 type="button"
                                 onClick={() => setShowKeySecret(!showKeySecret)}
@@ -612,13 +615,22 @@ function RazorpayConnectModal({
                         </div>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-sky-500/[0.06] border border-sky-500/20 space-y-1.5 text-[11px] text-white/70 leading-relaxed">
-                        <p className="font-semibold text-sky-300">Razorpay Dashboard Setup (3 steps):</p>
-                        <p>1. Go to Razorpay Dashboard → Account & Settings → Webhooks → Add New Webhook.</p>
-                        <p>2. Paste the Webhook URL above and enter/copy a Webhook Secret.</p>
-                        <p>3. Subscribe to <span className="text-white font-mono">payment_link.paid</span> and <span className="text-white font-mono">payment_link.expired</span>.</p>
-                    </div>
-                </div>
+                    
+<div className="p-3.5 rounded-xl bg-sky-500/[0.06] border border-sky-500/20 space-y-2 text-[11px] text-white/70">
+    <p className="font-semibold text-sky-300">Razorpay Dashboard</p>
+    <p>Manage your API keys and webhook settings directly from Razorpay.</p>
+    <a
+        href="https://dashboard.razorpay.com/app/account-settings"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 text-sky-300 hover:text-sky-200 font-semibold transition-colors"
+    >
+        Open Razorpay Dashboard
+        <ExternalLink size={12} />
+    </a>
+</div>
+</div>
+
 
                 <div className="px-5 py-4 border-t border-white/[0.07] bg-black/40 flex items-center justify-end gap-3 shrink-0">
                     <button
@@ -635,7 +647,7 @@ function RazorpayConnectModal({
                         disabled={submitting}
                         className="px-5 py-2 rounded-xl text-xs sm:text-[13px] font-semibold text-white bg-gradient-to-r from-[#1D4ED8] to-[#0EA5E9] hover:brightness-110 disabled:opacity-50 transition-all cursor-pointer"
                     >
-                        {submitting ? 'Verifying...' : 'Test & Connect'}
+                        {submitting ? 'Verifying...' : ' Connect'}
                     </button>
                 </div>
             </div>
