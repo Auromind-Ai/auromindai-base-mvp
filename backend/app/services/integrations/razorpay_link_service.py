@@ -180,6 +180,39 @@ def disconnect_razorpay(db: Session, workspace_id: str | UUID) -> bool:
     return True
 
 
+def update_razorpay_webhook_secret(
+    db: Session,
+    workspace_id: str | UUID,
+    webhook_secret: str,
+) -> Integration:
+    """Encrypt and update the Razorpay Webhook Secret for an already-connected workspace."""
+    ws_uuid = to_uuid(workspace_id)
+    if not ws_uuid:
+        raise ValueError("Invalid workspace_id")
+
+    clean_secret = (webhook_secret or "").strip()
+    if not clean_secret:
+        raise ValueError("Webhook secret is required.")
+
+    record = (
+        db.query(Integration)
+        .filter(
+            Integration.workspace_id == ws_uuid,
+            Integration.integration_type == RAZORPAY_INTEGRATION_TYPE,
+            Integration.is_active == True,
+        )
+        .first()
+    )
+    if not record or not record.connected_account_id or not record.access_token:
+        raise RuntimeError("Razorpay is not connected for this workspace.")
+
+    record.refresh_token = encrypt_value(clean_secret)
+    record.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(record)
+    return record
+
+
 def get_active_razorpay_credentials(
     db: Session,
     workspace_id: str | UUID,
@@ -202,8 +235,14 @@ def get_active_razorpay_credentials(
         raise RuntimeError("Razorpay is not connected for this workspace.")
 
     key_id = record.connected_account_id.strip()
-    key_secret = decrypt_value(record.access_token)
-    webhook_secret = decrypt_value(record.refresh_token) if record.refresh_token else None
+    try:
+        key_secret = decrypt_value(record.access_token)
+        webhook_secret = decrypt_value(record.refresh_token) if record.refresh_token else None
+    except Exception as exc:
+        logger.error(f"[Razorpay] Failed to decrypt stored credentials for ws={ws_uuid}: {exc}")
+        raise RuntimeError(
+            "Stored Razorpay credentials cannot be decrypted. Please disconnect and reconnect Razorpay in Channels settings."
+        ) from exc
     return key_id, key_secret, webhook_secret
 
 

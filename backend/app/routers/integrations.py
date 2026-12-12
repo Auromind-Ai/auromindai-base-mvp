@@ -10,6 +10,7 @@ from app.services.integration_service import IntegrationService
 from app.services.integrations.razorpay_link_service import (
     disconnect_razorpay,
     get_razorpay_status,
+    update_razorpay_webhook_secret,
     upsert_razorpay_integration,
     verify_razorpay_credentials,
 )
@@ -172,6 +173,10 @@ class RazorpayConnectRequest(BaseModel):
     webhook_secret: str | None = Field(default=None, max_length=255)
 
 
+class RazorpayWebhookSecretRequest(BaseModel):
+    webhook_secret: str = Field(..., min_length=4, max_length=255)
+
+
 @router.post("/razorpay/connect")
 def connect_razorpay(
     payload: RazorpayConnectRequest,
@@ -196,9 +201,39 @@ def connect_razorpay(
         webhook_secret=payload.webhook_secret,
     )
     status_data = get_razorpay_status(db, ws_id)
-    return {
+    response_body = {
         "status": "success",
         "message": "Razorpay connected successfully",
+        **status_data,
+    }
+    if not status_data.get("webhook_configured"):
+        response_body["warning"] = (
+            "Webhook Secret was not provided. Payment links can be created, "
+            "but automatic Paid status & WhatsApp confirmation require saving your Webhook Secret."
+        )
+    return response_body
+
+
+@router.patch("/razorpay/webhook-secret")
+def save_razorpay_webhook_secret(
+    payload: RazorpayWebhookSecretRequest,
+    workspace_id: str | None = None,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Save or update the encrypted Razorpay Webhook Secret for a connected workspace."""
+    ws_id = verify_workspace_access(current_user, db, workspace_id, required_permission="channels.manage")
+    try:
+        update_razorpay_webhook_secret(db=db, workspace_id=ws_id, webhook_secret=payload.webhook_secret)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    status_data = get_razorpay_status(db, ws_id)
+    return {
+        "status": "success",
+        "message": "Razorpay webhook secret saved successfully",
         **status_data,
     }
 

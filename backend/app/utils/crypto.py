@@ -4,18 +4,27 @@ from app.core.config import settings
 def _get_fernet_key() -> bytes:
     key = settings.ENCRYPTION_KEY
 
+    if isinstance(key, str):
+        key = key.strip().strip('"').strip("'")
+
     if not key:
         if getattr(settings, "ENVIRONMENT", "development").lower() == "production":
-            raise RuntimeError("ENCRYPTION_KEY is required in production")
+            raise RuntimeError(
+                "ENCRYPTION_KEY is required in production. "
+                "Generate one with: python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\""
+            )
         return Fernet.generate_key()
 
     if isinstance(key, str):
         key = key.encode()
 
     try:
-        Fernet(key)  
+        Fernet(key)
     except Exception:
-        raise RuntimeError(" Invalid ENCRYPTION_KEY format")
+        raise RuntimeError(
+            "Invalid ENCRYPTION_KEY format. Expected a 32-byte URL-safe base64 Fernet key. "
+            "Generate one with: python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\""
+        )
 
     return key
 

@@ -91,6 +91,14 @@ export async function connectRazorpay(payload, workspaceId) {
   return client.post(`/api/integrations/razorpay/connect${query}`, payload);
 }
 
+export async function updateRazorpayWebhookSecret(webhookSecret, workspaceId) {
+  const ws = getActiveWorkspaceId(workspaceId);
+  const query = ws ? `?workspace_id=${encodeURIComponent(ws)}` : '';
+  return client.patch(`/api/integrations/razorpay/webhook-secret${query}`, {
+    webhook_secret: webhookSecret,
+  });
+}
+
 export async function disconnectRazorpay(workspaceId) {
   const ws = getActiveWorkspaceId(workspaceId);
   const query = ws ? `?workspace_id=${encodeURIComponent(ws)}` : '';

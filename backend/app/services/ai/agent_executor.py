@@ -666,6 +666,41 @@ def _strip_payment_fences(text: str, replacement: str = "") -> str:
     return cleaned.strip()
 
 
+def _build_retrieval_query(
+    message: str,
+    conversation_history: Optional[List[Dict[str, Any]]] = None,
+) -> str:
+    """
+    Enrich follow-up messages (e.g. 'send payment link for this product') with
+    recent conversation context so vector search retrieves the referenced product & price.
+    """
+    clean_msg = (message or "").strip()
+    if not conversation_history:
+        return clean_msg
+
+    # Always include up to the last 2 user turns + last assistant turn when the message
+    # is short or references an earlier item ("this", "that", "product", "payment link", etc.)
+    follow_up_hint = bool(
+        len(clean_msg.split()) <= 18
+        or re.search(r"\b(this|that|it|same|product|item|model|plan|buy|pay|payment|link|order|price)\b", clean_msg, re.I)
+    )
+    if not follow_up_hint:
+        return clean_msg
+
+    recent_snippets: List[str] = []
+    for item in conversation_history[-4:]:
+        if not isinstance(item, dict):
+            continue
+        text = (item.get("text") or item.get("content") or "").strip()
+        if text and text != clean_msg:
+            recent_snippets.append(text[:200])
+
+    if not recent_snippets:
+        return clean_msg
+
+    return f"{' '.join(recent_snippets[-3:])} {clean_msg}".strip()
+
+
 def _format_payment_link_reply(
     amount_inr: float,
     description: str,
@@ -673,7 +708,7 @@ def _format_payment_link_reply(
     channel: str = "whatsapp",
 ) -> str:
     amt_str = f"{int(amount_inr)}" if float(amount_inr).is_integer() else f"{float(amount_inr):.2f}"
-    bold = "*" if channel in ("whatsapp", "meta_whatsapp") else "**"
+    bold = "*" if channel in ("whatsapp", "meta_whatsapp", "twilio") else "**"
     return (
         f"💳 {bold}Payment Link Ready{bold}\n"
         f"📦 {bold}Item:{bold} {description}\n"
@@ -935,6 +970,7 @@ async def execute_agent_conversation(
 
         # B. Semantic Vector Retrieval filtered strictly by this agent's collection tag
         doc_context_parts: List[str] = []
+        rag_query = _build_retrieval_query(message, conversation_history)
         if db and workspace_id and agent_collection:
             try:
                 from app.services.agentic_rag.rag_service import get_rag_service
@@ -942,7 +978,7 @@ async def execute_agent_conversation(
                 retrieved_result = await rag.retrieval.retrieve_context_async(
                     db=db,
                     workspace_id=str(workspace_id),
-                    query=message,
+                    query=rag_query,
                     collection=agent_collection
                 )
                 # retrieve_context_async returns {"context": "...", "docs": [...]}
@@ -1149,7 +1185,8 @@ async def execute_agent_conversation(
                 contents = []
                 if conversation_history:
                     for item in conversation_history[-6:]:
-                        role = "user" if item.get("sender") in ["user", "customer"] else "model"
+                        sender_val = (item.get("sender") or item.get("role") or "").lower()
+                        role = "user" if sender_val in ["user", "customer"] else "model"
                         text = item.get("text") or item.get("content") or ""
                         if text:
                             contents.append(genai_types.Content(role=role, parts=[genai_types.Part.from_text(text=text)]))
@@ -1193,7 +1230,8 @@ async def execute_agent_conversation(
                 groq_messages = [{"role": "system", "content": system_instruction}]
                 if conversation_history:
                     for item in conversation_history[-6:]:
-                        role = "user" if item.get("sender") in ["user", "customer"] else "assistant"
+                        sender_val = (item.get("sender") or item.get("role") or "").lower()
+                        role = "user" if sender_val in ["user", "customer"] else "assistant"
                         text = item.get("text") or item.get("content") or ""
                         if text:
                             groq_messages.append({"role": role, "content": text})

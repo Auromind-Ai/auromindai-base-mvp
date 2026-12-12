@@ -24,6 +24,8 @@ from app.models.workspace import Workspace, WorkspaceMember
 from app.routers.auth import get_current_user
 from app.services.agentic_rag.guardrails_service import GuardrailsService
 from app.services.ai.agent_executor import (
+    _build_retrieval_query,
+    _format_payment_link_reply,
     build_system_prompt,
     process_agent_razorpay_link,
 )
@@ -141,6 +143,32 @@ def test_razorpay_connect_status_disconnect_and_encryption(client_with_user):
     disc = client.delete(f"/api/integrations/razorpay/disconnect?workspace_id={ws_id}")
     assert disc.status_code == 200
     assert disc.json()["connected"] is False
+
+    # 6. Fresh connect without webhook_secret -> returns warning, then update via PATCH /webhook-secret
+    with patch("app.services.integrations.razorpay_link_service.httpx.Client") as mock_client_cls:
+        mock_client_cls.return_value.__enter__.return_value.get.return_value = ok_resp
+        no_wh_res = client.post(
+            f"/api/integrations/razorpay/connect?workspace_id={ws_id}",
+            json={
+                "key_id": "rzp_test_abc123451234",
+                "key_secret": "super_secret_key_999",
+            },
+        )
+    assert no_wh_res.status_code == 200
+    assert no_wh_res.json()["webhook_configured"] is False
+    assert "warning" in no_wh_res.json()
+
+    patch_wh = client.patch(
+        f"/api/integrations/razorpay/webhook-secret?workspace_id={ws_id}",
+        json={"webhook_secret": "whsec_updated_888"},
+    )
+    assert patch_wh.status_code == 200
+    assert patch_wh.json()["webhook_configured"] is True
+
+    # Clean up disconnect
+    disc2 = client.delete(f"/api/integrations/razorpay/disconnect?workspace_id={ws_id}")
+    assert disc2.status_code == 200
+    assert disc2.json()["connected"] is False
 
 
 def test_ai_agent_flag_persistence_and_prompt_injection(client_with_user):
@@ -311,9 +339,9 @@ async def test_ai_payment_link_generation_price_guardrail_and_webhook(client_wit
         assert mock_send_reply.call_args.kwargs["is_ai_reply"] is True
         assert "₹999" in mock_send_reply.call_args.kwargs["message"]
 
-        # E. Duplicate webhook call -> idempotent, NO 2nd WhatsApp message
+        # E. Duplicate webhook call via /webhooks/razorpay alias (Next.js /api rewrite path) -> idempotent, NO 2nd WhatsApp message
         dup_wh = client.post(
-            f"/api/webhooks/razorpay/payment-link/{ws_id}",
+            f"/webhooks/razorpay/payment-link/{ws_id}",
             content=webhook_body,
             headers={"X-Razorpay-Signature": valid_sig, "Content-Type": "application/json"},
         )
@@ -329,3 +357,22 @@ async def test_ai_payment_link_generation_price_guardrail_and_webhook(client_wit
     prof_api = client.get(f"/api/conversations/{conv.id}/customer-profile")
     assert prof_api.status_code == 200
     assert prof_api.json()["payment_links"][0]["status"] == "paid"
+
+
+def test_followup_retrieval_query_and_twilio_formatting():
+    history = [
+        {"role": "user", "content": "Tell me about POCO M2"},
+        {"role": "assistant", "content": "POCO M2 is priced at ₹9,999."},
+    ]
+    q = _build_retrieval_query("Can you share the payment link for buy this product?", history)
+    assert "POCO M2" in q
+    assert "payment link" in q
+
+    formatted = _format_payment_link_reply(
+        amount_inr=9999,
+        description="POCO M2",
+        short_url="https://rzp.io/i/pocom2",
+        channel="twilio",
+    )
+    assert "*Payment Link Ready*" in formatted
+    assert "**Payment Link Ready**" not in formatted

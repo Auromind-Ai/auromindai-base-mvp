@@ -19,6 +19,7 @@ from app.utils.crypto import decrypt_value
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/webhooks/razorpay", tags=["razorpay_webhooks"])
+alias_router = APIRouter(prefix="/webhooks/razorpay", tags=["razorpay_webhooks"])
 
 
 def _format_inr_amount(amount_val) -> str:
@@ -32,6 +33,7 @@ def _format_inr_amount(amount_val) -> str:
 
 
 @router.post("/payment-link/{workspace_id}")
+@alias_router.post("/payment-link/{workspace_id}")
 async def handle_razorpay_payment_link_webhook(
     workspace_id: str,
     request: Request,
@@ -61,13 +63,17 @@ async def handle_razorpay_payment_link_webhook(
         .first()
     )
     if not integration or not integration.refresh_token:
+        logger.warning(
+            "[RazorpayWebhook] Webhook secret not configured for ws=%s; add Webhook Secret in Channels -> Razorpay.",
+            ws_uuid,
+        )
         raise HTTPException(
             status_code=400,
-            detail="Razorpay webhook verification is not configured for this workspace.",
+            detail="Razorpay webhook secret is not configured for this workspace. Please save your Webhook Secret in Channels -> Razorpay settings.",
         )
 
     try:
-        webhook_secret = decrypt_value(integration.refresh_token)
+        webhook_secret = decrypt_value(integration.refresh_token).strip()
     except Exception as exc:
         logger.error(f"[RazorpayWebhook] Failed to decrypt webhook secret for ws={ws_uuid}: {exc}")
         raise HTTPException(status_code=500, detail="Failed to verify workspace webhook configuration")
