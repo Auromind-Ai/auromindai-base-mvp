@@ -35,7 +35,7 @@ USER appuser
 EXPOSE 8000
 
 # Default command for API server (overridden in docker-compose for beat)
-CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1
+CMD sh -c "alembic upgrade heads && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"
 
 # ==========================================
 # STAGE 3: Worker Stage with Playwright/Chromium Scraping Engine

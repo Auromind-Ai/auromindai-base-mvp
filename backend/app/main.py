@@ -42,6 +42,10 @@ from app.routers.workspace import router as workspace_router
 from app.routers.onboarding import router as onboarding_router
 from app.routers.ai_agents import router as ai_agents_router
 from app.routers.status import router as status_router
+from app.routers.razorpay_webhook import (
+    router as razorpay_webhook_router,
+    alias_router as razorpay_webhook_alias_router,
+)
 
 #Lifespan 
 @asynccontextmanager
@@ -53,6 +57,20 @@ async def lifespan(app: FastAPI):
     import app.models as _app_models
     try:
         Base.metadata.create_all(bind=engine, checkfirst=True)
+        # Ensure columns added to existing tables are present even if alembic wasn't run manually
+        from sqlalchemy import inspect, text
+        inspector = inspect(engine)
+        if "ai_agents" in inspector.get_table_names():
+            agent_cols = {c["name"] for c in inspector.get_columns("ai_agents")}
+            if "enable_razorpay_links" not in agent_cols:
+                default_val = "0" if engine.dialect.name == "sqlite" else "false"
+                with engine.begin() as conn:
+                    conn.execute(
+                        text(
+                            f"ALTER TABLE ai_agents ADD COLUMN enable_razorpay_links BOOLEAN NOT NULL DEFAULT {default_val}"
+                        )
+                    )
+                logger.info("Added missing ai_agents.enable_razorpay_links column at startup.")
     except Exception as e:
         logger.warning(f"Metadata table auto-creation check notice: {e}")
 
@@ -221,6 +239,7 @@ app.include_router(brain.router, tags=["brain"])
 app.include_router(chat.router)
 app.include_router(dashboard.router,    prefix="/dashboard", tags=["dashboard"])
 app.include_router(integrations.router)
+app.include_router(integrations.router, prefix="/api")
 app.include_router(gmail.router)
 app.include_router(email.router)
 app.include_router(automation.router)
@@ -253,6 +272,8 @@ app.include_router(ai_agents_router)
 app.include_router(ai_agents_router, prefix="/api")
 app.include_router(status_router)
 app.include_router(status_router, prefix="/api")
+app.include_router(razorpay_webhook_router)
+app.include_router(razorpay_webhook_alias_router)
 
 # Static files for temp_uploads
 from fastapi.staticfiles import StaticFiles

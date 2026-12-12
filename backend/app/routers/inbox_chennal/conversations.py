@@ -265,6 +265,7 @@ def get_customer_profile(
     )
     from app.models.ai_action import Lead
     from app.models.message import Message
+    from app.models.payment_link import PaymentLink
 
     lead = db.query(Lead).filter(
         Lead.conversation_id == conv.id
@@ -306,6 +307,16 @@ def get_customer_profile(
     if lead and getattr(lead, "is_converted", False):
         is_conv = True
 
+    payment_links = (
+        db.query(PaymentLink)
+        .filter(
+            PaymentLink.conversation_id == conv.id,
+            PaymentLink.workspace_id == conv.workspace_id,
+        )
+        .order_by(PaymentLink.created_at.desc())
+        .all()
+    )
+
     return {
         "id": str(conv.id),
         "name": (lead.name if lead and lead.name else (conv.contact_name or "Customer")),
@@ -319,7 +330,34 @@ def get_customer_profile(
         "total_messages": total_msgs,
         "status": conv.status.value.lower() if conv.status else "open",
         "is_converted": is_conv,
+        "payment_links": [pl.to_dict() for pl in payment_links],
     }
+
+
+@router.get("/conversations/{conversation_id}/payment-links")
+def get_conversation_payment_links(
+    conversation_id: str,
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
+):
+    workspace_id = verify_conversation_access(db, current_user, conversation_id)
+    conv = ConversationService.get_conversation_or_404(
+        db,
+        workspace_id=workspace_id,
+        conversation_id=conversation_id,
+    )
+    from app.models.payment_link import PaymentLink
+
+    links = (
+        db.query(PaymentLink)
+        .filter(
+            PaymentLink.conversation_id == conv.id,
+            PaymentLink.workspace_id == conv.workspace_id,
+        )
+        .order_by(PaymentLink.created_at.desc())
+        .all()
+    )
+    return {"payment_links": [pl.to_dict() for pl in links]}
 
 
 @router.get("/messages/{conversation_id}")

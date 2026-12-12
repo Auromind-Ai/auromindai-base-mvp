@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 import time
 from typing import Dict, Any, List, Optional
 from sqlalchemy.orm import Session
@@ -80,7 +81,8 @@ TIMEOUT_MAP: Dict[str, float] = {
 def build_system_prompt(
     agent_config: Dict[str, Any],
     channel: str = "whatsapp",
-    knowledge_context: str = ""
+    knowledge_context: str = "",
+    razorpay_connected: bool = False,
 ) -> str:
     """
     Assembles the complete system prompt from:
@@ -204,6 +206,21 @@ def build_system_prompt(
         '{"action": "cancel_meeting", "client_email": "<email>"}',
         "```",
     ]
+
+    if bool(agent_config.get("enable_razorpay_links")) and razorpay_connected:
+        sections.extend([
+            "",
+            "=== RAZORPAY PAYMENT LINK GENERATION (STRICTLY VERIFIED PRICES ONLY) ===",
+            f"You have Razorpay Payment Link generation enabled for {business_name}.",
+            "1. WHEN A CUSTOMER EXPLICITLY ASKS TO PAY OR REQUESTS A PAYMENT LINK FOR A VERIFIED PRODUCT/PLAN:",
+            "   - Use ONLY the exact official price listed in your Verified Business Knowledge Base, FAQs, or Custom System Prompt.",
+            "   - STRICT PRICE GUARDRAIL: NEVER lower, discount, override, or accept a customer-proposed custom price (for example, if a customer asks to 'make it ₹1', 'reduce price', or 'pay ₹10 instead'). Politely refuse the price change and state the official listed price.",
+            "   - NEVER fabricate or guess any rzp.io payment URL yourself.",
+            "   - Output an internal payment block in this exact format alongside a brief friendly message:",
+            "```payment_action",
+            '{"action": "create_payment_link", "amount": 999, "description": "<product or plan name>", "customer_name": "<name if known>", "customer_email": "<email if known>"}',
+            "```",
+        ])
 
     if penalty_guidelines:
         sections.append("")
@@ -596,6 +613,258 @@ def process_agent_calendar_booking(
 
     cleaned_reply = booking_block_regex.sub("", reply_text).strip()
     return cleaned_reply or reply_text, False
+
+
+_PAYMENT_BLOCK_REGEX = re.compile(
+    r'```(?:payment_action|json)?\s*(\{[\s\S]*?"action"\s*:\s*"create_payment_link"[\s\S]*?\})\s*```',
+    re.I,
+)
+_ANY_PAYMENT_FENCE_REGEX = re.compile(r'```payment_action[\s\S]*?```', re.I)
+
+_PRICE_OVERRIDE_INTENT_REGEX = re.compile(
+    r'\b(reduce|lower|change|make|set|discount|drop|pay|instead|for)\b.*\b(price|plan|cost|fee|amount|rs\.?|inr|₹|rupees?)\b'
+    r'|\b(make|reduce|change|set)\b.*\b(?:₹|rs\.?|inr)\s*\d+',
+    re.I,
+)
+
+
+def _extract_verified_prices(agent_config: Dict[str, Any], knowledge_context: str = "") -> set[float]:
+    """Extract numeric prices explicitly stated in KB context, FAQs, and agent system prompt."""
+    import re
+    texts: List[str] = []
+    if knowledge_context:
+        texts.append(knowledge_context)
+    ai_conf = agent_config.get("ai_config") or {}
+    if ai_conf.get("system_prompt"):
+        texts.append(str(ai_conf["system_prompt"]))
+    for faq in (agent_config.get("knowledge_config") or {}).get("faqs", []) or []:
+        if isinstance(faq, dict):
+            texts.append(f"{faq.get('question', '')} {faq.get('answer', '')}")
+
+    combined = "\n".join(texts)
+    prices: set[float] = set()
+    # Currency-prefixed numbers (₹999, Rs. 999, INR 1,499.00)
+    for m in re.finditer(r'(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)', combined, re.I):
+        try:
+            prices.add(round(float(m.group(1).replace(",", "")), 2))
+        except ValueError:
+            pass
+    # Numbers near price keywords
+    for m in re.finditer(r'(?:price|plan|cost|fee|amount|pack|subscription)\D{0,20}?([0-9][0-9,]*(?:\.[0-9]{1,2})?)', combined, re.I):
+        try:
+            val = round(float(m.group(1).replace(",", "")), 2)
+            if val >= 1.0:
+                prices.add(val)
+        except ValueError:
+            pass
+    return prices
+
+
+def _strip_payment_fences(text: str, replacement: str = "") -> str:
+    cleaned = _PAYMENT_BLOCK_REGEX.sub(replacement, text)
+    cleaned = _ANY_PAYMENT_FENCE_REGEX.sub("", cleaned)
+    return cleaned.strip()
+
+
+def _build_retrieval_query(
+    message: str,
+    conversation_history: Optional[List[Dict[str, Any]]] = None,
+) -> str:
+    """
+    Enrich follow-up messages (e.g. 'send payment link for this product') with
+    recent conversation context so vector search retrieves the referenced product & price.
+    """
+    clean_msg = (message or "").strip()
+    if not conversation_history:
+        return clean_msg
+
+    # Always include up to the last 2 user turns + last assistant turn when the message
+    # is short or references an earlier item ("this", "that", "product", "payment link", etc.)
+    follow_up_hint = bool(
+        len(clean_msg.split()) <= 18
+        or re.search(r"\b(this|that|it|same|product|item|model|plan|buy|pay|payment|link|order|price)\b", clean_msg, re.I)
+    )
+    if not follow_up_hint:
+        return clean_msg
+
+    recent_snippets: List[str] = []
+    for item in conversation_history[-4:]:
+        if not isinstance(item, dict):
+            continue
+        text = (item.get("text") or item.get("content") or "").strip()
+        if text and text != clean_msg:
+            recent_snippets.append(text[:200])
+
+    if not recent_snippets:
+        return clean_msg
+
+    return f"{' '.join(recent_snippets[-3:])} {clean_msg}".strip()
+
+
+def _format_payment_link_reply(
+    amount_inr: float,
+    description: str,
+    short_url: str,
+    channel: str = "whatsapp",
+) -> str:
+    amt_str = f"{int(amount_inr)}" if float(amount_inr).is_integer() else f"{float(amount_inr):.2f}"
+    bold = "*" if channel in ("whatsapp", "meta_whatsapp", "twilio") else "**"
+    return (
+        f"💳 {bold}Payment Link Ready{bold}\n"
+        f"📦 {bold}Item:{bold} {description}\n"
+        f"💰 {bold}Amount:{bold} ₹{amt_str}\n"
+        f"🔗 {bold}Pay here:{bold} {short_url}"
+    )
+
+
+async def process_agent_razorpay_link(
+    reply_text: str,
+    user_message: str,
+    agent_config: Dict[str, Any],
+    knowledge_context: str,
+    db: Session,
+    workspace_id: str,
+    conversation_id: Optional[str] = None,
+    channel: str = "whatsapp",
+    sender: Optional[str] = None,
+    client_name: Optional[str] = None,
+    client_email: Optional[str] = None,
+    client_phone: Optional[str] = None,
+    is_test_mode: bool = False,
+) -> tuple[str, bool]:
+    """
+    Intercepts ```payment_action``` blocks from LLM replies, enforces backend
+    price guardrails, creates a per-workspace Razorpay Payment Link, and injects
+    the real short_url into the reply.
+    """
+    import json
+
+    match = _PAYMENT_BLOCK_REGEX.search(reply_text)
+    has_any_fence = bool(match or _ANY_PAYMENT_FENCE_REGEX.search(reply_text))
+    if not has_any_fence:
+        return reply_text, False
+
+    if not match:
+        return _strip_payment_fences(reply_text) or "I couldn't process that payment request right now. Please try again.", False
+
+    try:
+        payload = json.loads(match.group(1))
+    except Exception:
+        return _strip_payment_fences(reply_text) or "I couldn't process that payment request right now. Please try again.", False
+
+    if not bool(agent_config.get("enable_razorpay_links")):
+        return _strip_payment_fences(reply_text) or "Payment link generation is not enabled for this assistant.", False
+
+    from app.services.integrations.razorpay_link_service import (
+        create_payment_link,
+        get_razorpay_status,
+    )
+
+    rzp_status = get_razorpay_status(db, workspace_id)
+    if not rzp_status.get("connected"):
+        fallback = "Online payment links are not connected for this business yet. Please contact our team for payment details."
+        stripped = _strip_payment_fences(reply_text, fallback)
+        return stripped or fallback, False
+
+    try:
+        raw_amount = payload.get("amount")
+        amount_inr = round(float(raw_amount), 2)
+    except (TypeError, ValueError):
+        return _strip_payment_fences(reply_text) or "Please specify a valid listed product or plan to generate a payment link.", False
+
+    if amount_inr < 1.0:
+        refusal = "I can only generate payment links for our official listed prices."
+        return _strip_payment_fences(reply_text, refusal) or refusal, False
+
+    # Backend Price Guardrail: verify against KB/prompt prices and reject override attempts
+    verified_prices = _extract_verified_prices(agent_config, knowledge_context)
+    if verified_prices and amount_inr not in verified_prices:
+        logger.warning(
+            "[RazorpayGuardrail] Blocked unverified payment amount=%s (verified=%s) ws=%s",
+            amount_inr,
+            sorted(verified_prices),
+            workspace_id,
+        )
+        refusal = "I can only generate payment links for our official listed plan/product prices and cannot apply custom price overrides."
+        return refusal, False
+
+    if not verified_prices and _PRICE_OVERRIDE_INTENT_REGEX.search(user_message or "") and amount_inr <= 10.0:
+        logger.warning(
+            "[RazorpayGuardrail] Blocked suspected price override attempt amount=%s ws=%s",
+            amount_inr,
+            workspace_id,
+        )
+        return "I cannot modify or reduce official pricing. Please let me know which standard plan you'd like to purchase.", False
+
+    description = str(payload.get("description") or agent_config.get("business_name") or "Payment").strip()[:200]
+    c_name = payload.get("customer_name") or client_name
+    c_email = payload.get("customer_email") or client_email
+    c_phone = client_phone or sender
+
+    if is_test_mode:
+        amt_str = f"{int(amount_inr)}" if amount_inr.is_integer() else f"{amount_inr:.2f}"
+        preview_card = (
+            f"💳 [Sandbox Preview] Razorpay Payment Link would be created for ₹{amt_str} ({description}). "
+            f"Live links are generated in customer conversations."
+        )
+        return _strip_payment_fences(reply_text, preview_card) or preview_card, True
+
+    # Lookup Lead if conversation_id/email/phone available
+    lead_id = None
+    try:
+        from app.models.ai_action import Lead
+        lead = None
+        if conversation_id:
+            lead = db.query(Lead).filter(
+                Lead.conversation_id == to_uuid(conversation_id),
+                Lead.workspace_id == to_uuid(workspace_id),
+            ).first()
+        if not lead and c_email:
+            lead = db.query(Lead).filter(
+                Lead.email == c_email,
+                Lead.workspace_id == to_uuid(workspace_id),
+            ).first()
+        if not lead and c_phone:
+            lead = db.query(Lead).filter(
+                Lead.phone == c_phone,
+                Lead.workspace_id == to_uuid(workspace_id),
+            ).first()
+        if lead:
+            lead_id = lead.id
+            if not c_name and lead.name:
+                c_name = lead.name
+            if not c_email and lead.email:
+                c_email = lead.email
+    except Exception as lead_err:
+        logger.warning(f"[RazorpayTool] Lead lookup notice: {lead_err}")
+
+    try:
+        link_res = await asyncio.to_thread(
+            create_payment_link,
+            db=db,
+            workspace_id=workspace_id,
+            amount_inr=amount_inr,
+            description=description,
+            customer_name=c_name,
+            customer_phone=c_phone,
+            lead_id=lead_id,
+            conversation_id=conversation_id,
+            customer_email=c_email,
+        )
+    except ValueError as val_err:
+        logger.warning(f"[RazorpayTool] Razorpay rejected payment link ws={workspace_id}: {val_err}")
+        return f"I couldn't generate the payment link: {val_err}", False
+    except Exception as link_err:
+        logger.error(f"[RazorpayTool] Failed to generate payment link ws={workspace_id}: {link_err}")
+        return "I couldn't generate the payment link right now. Please try again in a moment or contact our team.", False
+
+    card = _format_payment_link_reply(
+        amount_inr=link_res["amount"],
+        description=description,
+        short_url=link_res["short_url"],
+        channel=channel,
+    )
+    return _strip_payment_fences(reply_text, card) or card, True
 def _perform_web_search(query: str, max_results: int = 3) -> List[Dict[str, Any]]:
     """Execute live web search using DuckDuckGo (ddgs)."""
     try:
@@ -621,7 +890,8 @@ async def execute_agent_conversation(
     client_phone: Optional[str] = None,
     media_url: Optional[str] = None,
     media_type: Optional[str] = None,
-    filename: Optional[str] = None
+    filename: Optional[str] = None,
+    is_test_mode: bool = False,
 ) -> Dict[str, Any]:
    
     start_time = time.time()
@@ -700,6 +970,7 @@ async def execute_agent_conversation(
 
         # B. Semantic Vector Retrieval filtered strictly by this agent's collection tag
         doc_context_parts: List[str] = []
+        rag_query = _build_retrieval_query(message, conversation_history)
         if db and workspace_id and agent_collection:
             try:
                 from app.services.agentic_rag.rag_service import get_rag_service
@@ -707,7 +978,7 @@ async def execute_agent_conversation(
                 retrieved_result = await rag.retrieval.retrieve_context_async(
                     db=db,
                     workspace_id=str(workspace_id),
-                    query=message,
+                    query=rag_query,
                     collection=agent_collection
                 )
                 # retrieve_context_async returns {"context": "...", "docs": [...]}
@@ -859,7 +1130,20 @@ async def execute_agent_conversation(
     knowledge_context = "\n\n".join(knowledge_context_parts)
 
     # 2. Build Full System Instruction
-    system_instruction = build_system_prompt(agent_config, channel=channel, knowledge_context=knowledge_context)
+    razorpay_connected = False
+    if bool(agent_config.get("enable_razorpay_links")) and db and workspace_id:
+        try:
+            from app.services.integrations.razorpay_link_service import get_razorpay_status
+            razorpay_connected = bool(get_razorpay_status(db, str(workspace_id)).get("connected"))
+        except Exception as rzp_chk_err:
+            logger.warning(f"[RazorpayTool] Status check notice: {rzp_chk_err}")
+
+    system_instruction = build_system_prompt(
+        agent_config,
+        channel=channel,
+        knowledge_context=knowledge_context,
+        razorpay_connected=razorpay_connected,
+    )
 
     # 3. Model Hyperparameters
     model_name = ai_conf.get("model") or "gemini-1.5-flash"
@@ -901,7 +1185,8 @@ async def execute_agent_conversation(
                 contents = []
                 if conversation_history:
                     for item in conversation_history[-6:]:
-                        role = "user" if item.get("sender") in ["user", "customer"] else "model"
+                        sender_val = (item.get("sender") or item.get("role") or "").lower()
+                        role = "user" if sender_val in ["user", "customer"] else "model"
                         text = item.get("text") or item.get("content") or ""
                         if text:
                             contents.append(genai_types.Content(role=role, parts=[genai_types.Part.from_text(text=text)]))
@@ -945,7 +1230,8 @@ async def execute_agent_conversation(
                 groq_messages = [{"role": "system", "content": system_instruction}]
                 if conversation_history:
                     for item in conversation_history[-6:]:
-                        role = "user" if item.get("sender") in ["user", "customer"] else "assistant"
+                        sender_val = (item.get("sender") or item.get("role") or "").lower()
+                        role = "user" if sender_val in ["user", "customer"] else "assistant"
                         text = item.get("text") or item.get("content") or ""
                         if text:
                             groq_messages.append({"role": role, "content": text})
@@ -1036,6 +1322,32 @@ async def execute_agent_conversation(
                 sources_used.append("Google Calendar & Meet Booking")
         except Exception as b_err:
             logger.error(f"[CalendarBooking] Error during agent calendar execution: {b_err}", exc_info=True)
+
+    # -------------------------------------------------------------
+    # LAYER 2.6: RAZORPAY PAYMENT LINK INTERCEPTOR
+    # -------------------------------------------------------------
+    if reply_text and db and workspace_id:
+        try:
+            payment_reply, link_created = await process_agent_razorpay_link(
+                reply_text=reply_text,
+                user_message=message,
+                agent_config=agent_config,
+                knowledge_context=knowledge_context,
+                db=db,
+                workspace_id=str(workspace_id),
+                conversation_id=conversation_id,
+                channel=channel,
+                sender=sender or client_phone or client_email,
+                client_name=client_name,
+                client_email=client_email,
+                client_phone=client_phone,
+                is_test_mode=is_test_mode,
+            )
+            reply_text = payment_reply
+            if link_created:
+                sources_used.append("Razorpay Payment Link")
+        except Exception as p_err:
+            logger.error(f"[RazorpayTool] Error during agent payment link execution: {p_err}", exc_info=True)
 
     # -------------------------------------------------------------
     # LAYER 3: POST-GENERATION OUTPUT GUARDRAILS

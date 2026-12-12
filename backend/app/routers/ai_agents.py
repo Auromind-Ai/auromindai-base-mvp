@@ -409,6 +409,7 @@ async def save_agent_draft(
             channel_settings=draft_data.get("channel_settings") or {},
             ai_config=draft_data.get("ai_config") or {},
             knowledge_config=draft_data.get("knowledge_config") or {},
+            enable_razorpay_links=bool(draft_data.get("enable_razorpay_links", False)),
             conversations_count={"total": 0, "active": 0}
         )
         db.add(draft)
@@ -427,6 +428,8 @@ async def save_agent_draft(
         draft.channel_settings = draft_data.get("channel_settings", draft.channel_settings)
         draft.ai_config = draft_data.get("ai_config", draft.ai_config)
         draft.knowledge_config = draft_data.get("knowledge_config", draft.knowledge_config)
+        if "enable_razorpay_links" in draft_data:
+            draft.enable_razorpay_links = bool(draft_data.get("enable_razorpay_links"))
 
     db.commit()
     db.refresh(draft)
@@ -680,6 +683,7 @@ async def create_agent(
         channel_settings=request.channel_settings or {},
         ai_config=request.ai_config or {},
         knowledge_config=knowledge_conf,
+        enable_razorpay_links=bool(request.enable_razorpay_links),
         conversations_count={"total": 0, "active": 0}
     )
 
@@ -776,7 +780,7 @@ async def update_agent(
     fields = [
         "name", "description", "agent_type", "avatar_url", "language",
         "tone_of_voice", "business_name", "website_url", "channels_config",
-        "channel_settings", "ai_config", "status", "is_draft"
+        "channel_settings", "ai_config", "enable_razorpay_links", "status", "is_draft"
     ]
     for field in fields:
         val = getattr(request, field, None)
@@ -931,7 +935,8 @@ async def test_agent_chat(
         workspace_id=str(ws_id),
         media_url=request.media_url,
         media_type=request.media_type,
-        filename=request.filename
+        filename=request.filename,
+        is_test_mode=True,
     )
 
     return AgentTestChatResponse(

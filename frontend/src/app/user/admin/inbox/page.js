@@ -10,7 +10,7 @@ import {
     PenLine, CheckSquare, UserCheck, XCircle, ChevronDown, ChevronUp, Check,
     Inbox, X, Play, Pause, Mic, CheckCheck, Smile, Loader2, MessageCircle,
     RefreshCw, MessageSquarePlus, MessageSquare, Plus, Video, Trash2,
-    Activity, Bell, Copy
+    Activity, Bell, Copy, CreditCard, ExternalLink
 } from 'lucide-react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -1098,6 +1098,22 @@ function ConversationSidebar({
                                             {pill.label}
                                         </span>
 
+                                        {l.latest_payment_status && (() => {
+                                            const ps = String(l.latest_payment_status).toLowerCase();
+                                            const badgeCfg = ps === 'paid'
+                                                ? { cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35', label: 'Paid' }
+                                                : ps === 'pending'
+                                                    ? { cls: 'bg-amber-500/15 text-amber-300 border-amber-500/35', label: 'Pending' }
+                                                    : { cls: 'bg-zinc-500/15 text-zinc-400 border-zinc-500/35', label: ps === 'cancelled' ? 'Cancelled' : 'Expired' };
+                                            const amt = l.latest_payment_amount ? ` ₹${Number(l.latest_payment_amount).toLocaleString('en-IN')}` : '';
+                                            return (
+                                                <span className={`inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded-full border leading-tight ${badgeCfg.cls}`}>
+                                                    <CreditCard size={10} />
+                                                    {badgeCfg.label}{amt}
+                                                </span>
+                                            );
+                                        })()}
+
                                         {unreadCount > 0 && (
                                             <div className="ml-auto">
                                                 <UnreadBadge count={unreadCount} channel={convChannel} />
@@ -1173,6 +1189,24 @@ function getConversationStats(conversation, messages) {
 function InfoPanel({ ch, lead, onBack, showBackButton = false, resolvedLeadId, messages, onCloseConversation, onConvertClick, leadDetail, setLeadDetail, activeFilter }) {
     const isInstagram = (ch?.id || lead?.channel || '').toLowerCase() === 'instagram';
     const stats = getConversationStats(lead, messages);
+    const [fetchedPaymentLinks, setFetchedPaymentLinks] = useState({ conversationId: null, links: null });
+
+    useEffect(() => {
+        if (!lead?.id || String(lead.id).startsWith('whatsapp-')) return;
+        let active = true;
+        api.getConversationPaymentLinks(lead.id)
+            .then((res) => {
+                if (active && Array.isArray(res?.payment_links)) {
+                    setFetchedPaymentLinks({ conversationId: lead.id, links: res.payment_links });
+                }
+            })
+            .catch(() => {});
+        return () => { active = false; };
+    }, [lead?.id, lead?.latest_payment_status]);
+
+    const paymentLinks = (fetchedPaymentLinks.conversationId === lead?.id && fetchedPaymentLinks.links)
+        ? fetchedPaymentLinks.links
+        : (lead?.payment_links || []);
     const isClosed =
         lead?.status?.toUpperCase() === 'CLOSED' ||
         leadDetail?.status === 'closed';
@@ -1325,6 +1359,54 @@ function InfoPanel({ ch, lead, onBack, showBackButton = false, resolvedLeadId, m
                             </div>
                         ))}
                     </div>
+
+                    {paymentLinks && paymentLinks.length > 0 && (
+                        <div className="mb-6 border-t border-white/[0.06] pt-5 space-y-2.5">
+                            <p className="text-[14px] font-semibold text-white/90 uppercase tracking-wider mb-2">
+                                Payment Links
+                            </p>
+                            <div className="space-y-2">
+                                {paymentLinks.map((pl) => {
+                                    const ps = String(pl.status || 'pending').toLowerCase();
+                                    const badgeCls = ps === 'paid'
+                                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                                        : ps === 'pending'
+                                            ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                                            : 'bg-zinc-500/15 text-zinc-400 border-zinc-500/35';
+                                    const label = ps === 'paid' ? 'Paid' : ps === 'pending' ? 'Pending' : ps === 'cancelled' ? 'Cancelled' : 'Expired';
+                                    return (
+                                        <div key={pl.id || pl.razorpay_link_id} className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1.5">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-[13px] font-semibold text-white">
+                                                    ₹{Number(pl.amount || 0).toLocaleString('en-IN')}
+                                                </span>
+                                                <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${badgeCls}`}>
+                                                    {label}
+                                                </span>
+                                            </div>
+                                            {pl.description && (
+                                                <p className="text-[11px] text-white/55 truncate">{pl.description}</p>
+                                            )}
+                                            <div className="flex items-center justify-between gap-2 pt-0.5">
+                                                <a
+                                                    href={pl.short_url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300 truncate"
+                                                >
+                                                    <span className="truncate">{pl.short_url}</span>
+                                                    <ExternalLink size={10} className="shrink-0" />
+                                                </a>
+                                                <span className="text-[10px] text-white/40 shrink-0">
+                                                    {pl.created_at ? new Date(pl.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
 
                     {!isConverted && (
                         <div>

@@ -18,6 +18,7 @@ from app.models.flow_execution import *
 from app.models.followup import *
 from app.models.impersonation import *
 from app.models.integration import *
+from app.models.payment_link import *
 from app.models.invoice import *
 from app.models.learning_event import *
 from app.models.media import *
