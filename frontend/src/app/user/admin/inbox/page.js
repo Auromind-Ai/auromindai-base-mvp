@@ -27,6 +27,7 @@ import InboxAIAgentControl from '@/components/inbox/InboxAIAgentControl';
 import api from '@/lib/api';
 import Preloader, { RazorpaySpinner } from '@/components/Preloader';
 import { SYSTEM_TIERS, AGENT_LABELS } from '@/lib/labelStyles';
+import { validateMediaUpload } from '@/lib/fileValidation';
 import {
     playNotificationSound,
     playSentSound,
@@ -1640,6 +1641,7 @@ function ChatArea({
 }) {
     const ref = useRef(null);
     const messagesContainerRef = useRef(null);
+    const { showToast } = useToast();
     const activeChannel = (lead?.channel || ch?.id || 'whatsapp').toLowerCase();
     const isInstagram = activeChannel === 'instagram';
     const isWhatsApp = activeChannel === 'whatsapp';
@@ -1832,6 +1834,12 @@ function ChatArea({
     const handleFileSelect = (e) => {
         const file = e.target.files?.[0];
         if (file) {
+            const validation = validateMediaUpload(file);
+            if (!validation.valid) {
+                showToast(validation.error, 'error');
+                e.target.value = '';
+                return;
+            }
             setSelectedFile?.(file);
             const isImage = file.type.startsWith('image/');
             const isVideo = file.type.startsWith('video/');
@@ -3606,7 +3614,7 @@ function InboxContent() {
             setTemplateMediaUrl(null);
             setTemplateMediaType(null);
 
-            await api.post('/api/send-reply', payload);
+            await api.post('/api/send-reply', payload, uploadedMediaUrl ? { timeout: 300_000 } : {});
         } catch (e) {
             if (e?.status === 401 || e?.isSessionExpired) {
                 return;
@@ -3673,7 +3681,7 @@ function InboxContent() {
             });
             setSelectedFile(null);
             setSelectedFilePreview(null);
-            await api.post('/api/send-reply', payload);
+            await api.post('/api/send-reply', payload, uploadedUrl ? { timeout: 300_000 } : {});
         } catch (e) {
             console.error('Voice note send error:', e);
             showToast("Failed to send voice note. Please try again.");

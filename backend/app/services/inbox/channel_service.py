@@ -147,7 +147,7 @@ class ChannelService:
         buttons = (metadata.get("buttons") or [])[:3]
         normalized_to = ChannelService._normalize_whatsapp_number(to_number)
 
-        if media_url and message_type in {"image", "video", "document"}:
+        if media_url and message_type in {"image", "video", "document", "audio"}:
             return TwilioService().send_whatsapp_media(
                 workspace_id,
                 normalized_to,

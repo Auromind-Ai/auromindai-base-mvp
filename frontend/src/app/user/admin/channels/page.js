@@ -1934,7 +1934,7 @@ function ChannelsContent() {
                                         </div>
 
                                         <div className="flex items-center gap-1.5 shrink-0">
-                                            {item.id === 'whatsapp' && (
+                                            {item.id === 'whatsapp' && isConnected && (
                                                 <button
                                                     type="button"
                                                     onClick={() => handleOpenWhatsAppProfile(isConnected)}

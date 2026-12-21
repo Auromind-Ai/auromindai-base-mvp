@@ -173,7 +173,7 @@ class WhatsAppService:
                 "messaging_product": "whatsapp",
                 "type": mime_type,
             }
-            res = requests.post(url, headers=headers, files=files, data=data, timeout=30)
+            res = requests.post(url, headers=headers, files=files, data=data, timeout=300)
             if res.status_code == 200:
                 res_data = res.json()
                 media_id = res_data.get("id")
@@ -228,7 +228,7 @@ class WhatsAppService:
 
             # 3. Try fetching from URL if http/https
             if media_url.startswith("http://") or media_url.startswith("https://"):
-                r = requests.get(media_url, timeout=15)
+                r = requests.get(media_url, timeout=120)
                 if r.status_code == 200:
                     mime = r.headers.get("content-type", "application/octet-stream").split(";")[0].strip()
                     name = Path(parsed.path).name or "media"
@@ -354,9 +354,18 @@ class WhatsAppService:
             if resolved:
                 raw_bytes, raw_mime, _ = resolved
                 upload_name = display_filename
+                # Meta WhatsApp Cloud API caps inline video at 16 MB, while documents allow up to 100 MB.
+                # Automatically send 16-50 MB videos as document attachments so delivery succeeds.
+                if media_type == "video" and len(raw_bytes) > 16 * 1024 * 1024:
+                    logger.info(
+                        f"Video size ({len(raw_bytes)} bytes) exceeds WhatsApp 16 MB inline video limit; sending as document '{upload_name}'"
+                    )
+                    media_type = "document"
                 if media_type == "audio":
                     audio_bytes, audio_mime, audio_name = self._convert_audio_for_whatsapp(raw_bytes, raw_mime)
                     media_id = self.upload_media_to_meta(audio_bytes, audio_mime, audio_name)
+                    if not media_id:
+                        raise RuntimeError("WhatsApp API Error: Failed to upload voice/audio message to Meta.")
                 elif media_type == "image":
                     img_bytes, img_mime = self._compress_image_for_whatsapp(raw_bytes, raw_mime)
                     if len(img_bytes) != len(raw_bytes) or not (media_url.startswith("https://") and "localhost" not in media_url and "127.0.0.1" not in media_url):
@@ -389,7 +398,7 @@ class WhatsAppService:
                 self.base_url,
                 json=payload,
                 headers=self._headers(),
-                timeout=15
+                timeout=60
             )
 
             logger.debug(f"WhatsApp send {media_type} response status: {response.status_code}")

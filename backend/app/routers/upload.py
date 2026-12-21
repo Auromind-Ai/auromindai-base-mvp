@@ -105,6 +105,8 @@ def _validate_mime(file_content: bytes, header_mime: Optional[str] = None) -> st
             real_mime = cleaned_header
         elif real_mime in {"application/msword", "application/vnd.ms-excel", "application/vnd.ms-powerpoint"} and cleaned_header in allowed_flat:
             real_mime = cleaned_header
+        elif real_mime == "video/webm" and cleaned_header == "audio/webm":
+            real_mime = "audio/webm"
         elif real_mime is None and cleaned_header in allowed_flat:
             real_mime = cleaned_header
 

@@ -4,6 +4,7 @@ import { isTokenExpired, removeToken } from '../auth';
 const DEFAULT_TIMEOUT_MS = 60_000;   // 60s for regular API calls
 const ADMIN_TIMEOUT_MS   = 45_000;   // 45s for admin panel calls
 const STREAM_TIMEOUT_MS  = 120_000;  // 2min for streaming endpoints
+const UPLOAD_TIMEOUT_MS  = 600_000;  // 10min for file uploads (up to 50 MB)
 
 const isDev = typeof process !== 'undefined' && process.env.NODE_ENV !== 'production';
 
@@ -272,7 +273,12 @@ export class APIClient {
 
     const isAdminEndpoint = endpoint.startsWith('/admin');
     const isStreamEndpoint = endpoint.includes('/stream') || endpoint.includes('/ws') || endpoint.includes('/events');
-    const timeoutMs = options.timeout || (isAdminEndpoint ? ADMIN_TIMEOUT_MS : isStreamEndpoint ? STREAM_TIMEOUT_MS : DEFAULT_TIMEOUT_MS);
+    const timeoutMs = options.timeout || (
+      (isFormData || isUploadEndpoint) ? UPLOAD_TIMEOUT_MS :
+      isAdminEndpoint ? ADMIN_TIMEOUT_MS :
+      isStreamEndpoint ? STREAM_TIMEOUT_MS :
+      DEFAULT_TIMEOUT_MS
+    );
 
     const timeoutId = controller ? setTimeout(() => { isTimeout = true; controller.abort('timeout'); }, timeoutMs) : null;
     config.signal = optSignal || controller?.signal;
