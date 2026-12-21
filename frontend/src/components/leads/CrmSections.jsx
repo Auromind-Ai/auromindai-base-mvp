@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { getDisplayPhone } from "@/lib/leadChannel.mjs";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
   LayoutDashboard,
@@ -1110,7 +1111,7 @@ export function CrmScoring({
                       <h3 className="font-bold text-white text-base">
                         {lead.name && lead.name.trim() !== "."
                           ? lead.name
-                          : lead.phone ||
+                          : getDisplayPhone(lead) ||
                             lead.email ||
                             `Lead #${lead.id?.slice(0, 8) || ""}`}
                       </h3>
@@ -1121,7 +1122,7 @@ export function CrmScoring({
                       )}
                     </div>
                     <p className="text-xs text-zinc-400 mt-0.5">
-                      {lead.phone || lead.email || "No contact info available"}
+                      {getDisplayPhone(lead) || lead.email || "No contact info available"}
                     </p>
                   </div>
                 </div>

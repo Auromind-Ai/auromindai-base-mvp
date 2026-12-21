@@ -22,6 +22,22 @@ import { useAuth } from '@/context/AuthContext';
 import { getWorkspaceIdFromToken } from '@/lib/auth';
 import MessageRenderer from '@/components/chat/MessageRenderer';
 import { SYSTEM_TIERS, AGENT_LABELS, STATUS_STYLES } from '@/lib/labelStyles';
+import {
+    LEAD_CHANNELS,
+    getChannelKey,
+    resolveLeadChannel,
+    isInstagramLead,
+    isWhatsAppTemplateChannel,
+    getDisplayPhone,
+    canSendWhatsAppTemplate,
+    getInstagramDisplayHandle,
+} from '@/lib/leadChannel.mjs';
+import {
+    formatLeadCountLabel,
+    mergePaginatedLeads,
+    computeHasMore,
+    getPaginationState,
+} from '@/lib/leadPagination.mjs';
 
 // ─ DATA META ─
 
@@ -137,18 +153,6 @@ const FILTER_OPTIONS = [
 ];
 
 // ─ HELPERS & MAPPERS ─
-
-const getChannelKey = (source) => {
-    if (!source) return 'Manual';
-    const src = source.toLowerCase();
-    if (src.includes('whatsapp')) return 'Whatsapp';
-    if (src.includes('instagram')) return 'Instagram';
-    if (src.includes('twilio') || src.includes('sms')) return 'Twilio';
-    if (src.includes('email') || src.includes('mail')) return 'Email';
-    if (src.includes('manual')) return 'Manual';
-    if (src.includes('web')) return 'Manual';
-    return 'Manual';
-};
 
 const getNormalizedTag = (tier) => {
     const t = (tier || '').toLowerCase();
@@ -273,35 +277,17 @@ const getLeadInitials = (name) => {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
 
-const resolveLeadChannel = (lead, detail = null) => {
-    const rawVal = (
-        detail?.channel ||
-        detail?.source ||
-        detail?.conversation?.channel ||
-        lead?.channel ||
-        lead?.source ||
-        'manual'
-    ).toString().toLowerCase();
-
-    if (rawVal.includes('whatsapp')) return 'Whatsapp';
-    if (rawVal.includes('instagram')) return 'Instagram';
-    if (rawVal.includes('twilio') || rawVal.includes('sms')) return 'Twilio';
-    if (rawVal.includes('email') || rawVal.includes('mail')) return 'Email';
-    if (rawVal.includes('manual')) return 'Manual';
-    if (rawVal.includes('web')) return 'Manual';
-    return 'Manual';
-};
-
 const normalizeLead = (lead) => {
     if (!lead) return null;
+    const rawSource = lead.source || lead.channel || 'manual';
     return {
         id: lead.lead_id || lead.id,
-        name: lead.name || lead.phone || 'Unknown Lead',
-        phone: lead.phone || '',
+        name: lead.name || (!isInstagramLead(lead) ? (lead.phone || lead.phone_number) : '') || 'Unknown Lead',
+        phone: lead.phone || lead.phone_number || lead.normalized_phone || '',
         email: lead.email || '',
-        source: lead.source || 'manual',
+        source: rawSource,
         flow_name: lead.flow_name || null,
-        channel: getChannelKey(lead.source),
+        channel: getChannelKey(lead.channel || rawSource),
         tag: getNormalizedTag(lead.lead_tier || lead.status),
         labels: lead.labels || [],
         score: lead.score !== undefined ? lead.score : 0,
@@ -498,6 +484,8 @@ function LeadsPanel({
     onSelect, 
     show, 
     loading, 
+    offset = 0,
+    pageSize = 50,
     totalCount, 
     hasMore, 
     onLoadMore, 
@@ -544,7 +532,12 @@ function LeadsPanel({
                             {activeFilterObj.label}
                         </span>
                         <span className="text-xs text-zinc-500 font-medium px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.06]">
-                            {upgraded ? `${totalCount.toLocaleString()} leads found` : leads.length}
+                            {formatLeadCountLabel({
+                                totalCount,
+                                loading,
+                                loadedCount: leads.length,
+                                upgraded,
+                            })}
                         </span>
                     </div>
                     <div className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 border ${
@@ -685,17 +678,33 @@ function LeadsPanel({
             </div>
 
             {/* Footer / Pagination */}
-            {hasMore && (
-                <div className="p-4 border-t border-white/[0.06]">
-                    <button
-                        onClick={onLoadMore}
-                        disabled={loading}
-                        className="w-full py-2.5 rounded-xl bg-[#16161F] border border-white/[0.06] text-sm text-zinc-400 hover:text-white hover:bg-[#1e1e2e] transition-all font-medium disabled:opacity-50"
-                    >
-                        {loading ? 'Loading...' : 'Load more leads'}
-                    </button>
-                </div>
-            )}
+            {(() => {
+                const { currentPage, totalPages, label: pageCounterLabel } = getPaginationState({
+                    offset,
+                    limit: pageSize,
+                    totalCount,
+                });
+                return (
+                    <div className="px-4 py-3 border-t border-white/[0.06] flex items-center justify-between gap-3 shrink-0">
+                        <span
+                            aria-live="polite"
+                            aria-label={`Page ${currentPage} of ${totalPages}`}
+                            className="text-xs text-zinc-400 font-medium tabular-nums whitespace-nowrap"
+                        >
+                            {pageCounterLabel}
+                        </span>
+                        {hasMore && (
+                            <button
+                                onClick={onLoadMore}
+                                disabled={loading}
+                                className="flex-1 py-2 px-3 rounded-xl bg-[#16161F] border border-white/[0.06] text-xs sm:text-sm text-zinc-400 hover:text-white hover:bg-[#1e1e2e] transition-all font-medium disabled:opacity-50"
+                            >
+                                {loading ? 'Loading...' : 'Load more leads'}
+                            </button>
+                        )}
+                    </div>
+                );
+            })()}
         </div>
     );
 }
@@ -707,8 +716,11 @@ function ChatSection({ lead, leadDetail, onBack, onOpenInInbox, onOpenTemplateMo
     const [previewMedia, setPreviewMedia] = useState(null);
     const [copiedLeadMsgId, setCopiedLeadMsgId] = useState(null);
 
-    const recipientPhone = lead?.phone || leadDetail?.phone || '';
-    const hasPhone = Boolean(recipientPhone && recipientPhone.trim());
+    const chKey = resolveLeadChannel(lead, leadDetail);
+    const isInstagram = isInstagramLead(lead, leadDetail);
+    const isTemplateChannel = isWhatsAppTemplateChannel(lead, leadDetail);
+    const displayPhone = getDisplayPhone(lead, leadDetail);
+    const canSendTemplate = canSendWhatsAppTemplate(lead, leadDetail);
 
     useEffect(() => {
         endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -792,7 +804,6 @@ function ChatSection({ lead, leadDetail, onBack, onOpenInInbox, onOpenTemplateMo
     const messagesToRender = getNormalizedMessages(leadDetail?.conversation_log);
     let lastDateLabel = '';
 
-    const chKey = resolveLeadChannel(lead, leadDetail);
     const theme = getTheme(chKey);
     const isFavorite = leadDetail?.is_favorite || lead?.is_favorite;
 
@@ -864,16 +875,16 @@ function ChatSection({ lead, leadDetail, onBack, onOpenInInbox, onOpenTemplateMo
 
                     {/* Action Buttons */}
                     <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2">
-                        {onOpenTemplateModal && (
+                        {isTemplateChannel && onOpenTemplateModal && (
                             <button
                                 onClick={onOpenTemplateModal}
-                                disabled={!hasPhone}
+                                disabled={!canSendTemplate}
                                 className={`w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 rounded-xl border flex items-center justify-center transition-all shrink-0
-                                    ${hasPhone
+                                    ${canSendTemplate
                                         ? 'bg-[#11111A] border-[#252535] hover:border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 cursor-pointer shadow-md'
                                         : 'bg-white/5 border-white/[0.04] text-zinc-600 cursor-not-allowed opacity-50'
                                     }`}
-                                title={hasPhone ? 'Send WhatsApp Template to this lead' : 'No phone number available'}
+                                title={canSendTemplate ? 'Send WhatsApp Template to this lead' : 'Valid phone number required'}
                             >
                                 <FileText size={15} className="sm:w-4 sm:h-4" />
                             </button>
@@ -999,29 +1010,59 @@ function ChatSection({ lead, leadDetail, onBack, onOpenInInbox, onOpenTemplateMo
                 <div ref={endRef} />
             </div>
 
-            {/* Bottom WhatsApp Template Action Bar (Direct Send, No Lock) */}
+            {/* Bottom Channel-Specific Action / Info Bar */}
             <div className="px-4 py-3 bg-[#0A0A10] border-t border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
-                <div className="flex items-center gap-2 text-xs text-zinc-400 min-w-0">
-                    <Phone size={14} className="text-emerald-400 shrink-0" />
-                    <span className="font-medium text-white truncate">{recipientPhone || 'No phone number'}</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 uppercase tracking-wider text-zinc-400 shrink-0">
-                        {lead.source || 'Lead'}
-                    </span>
-                </div>
-                {onOpenTemplateModal && (
-                    <button
-                        onClick={onOpenTemplateModal}
-                        disabled={!hasPhone}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-semibold transition-all shadow-md active:scale-95 shrink-0 ${
-                            hasPhone
-                                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white cursor-pointer shadow-emerald-500/10'
-                                : 'bg-white/5 border border-white/5 text-zinc-600 cursor-not-allowed opacity-50'
-                        }`}
-                        title={hasPhone ? 'Send WhatsApp Template to this lead' : 'Lead does not have a phone number'}
-                    >
-                        <FileText size={14} />
-                        <span>Send WhatsApp Template</span>
-                    </button>
+                {isTemplateChannel ? (
+                    <>
+                        <div className="flex items-center gap-2 text-xs text-zinc-400 min-w-0">
+                            <Phone size={14} className={chKey === LEAD_CHANNELS.WHATSAPP ? 'text-emerald-400 shrink-0' : 'text-indigo-400 shrink-0'} />
+                            <span className="font-medium text-white truncate">{displayPhone || 'No phone number'}</span>
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 uppercase tracking-wider text-zinc-400 shrink-0">
+                                {lead.source || 'Lead'}
+                            </span>
+                        </div>
+                        {onOpenTemplateModal && (
+                            <button
+                                onClick={onOpenTemplateModal}
+                                disabled={!canSendTemplate}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-semibold transition-all shadow-md active:scale-95 shrink-0 ${
+                                    canSendTemplate
+                                        ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white cursor-pointer shadow-emerald-500/10'
+                                        : 'bg-white/5 border border-white/5 text-zinc-600 cursor-not-allowed opacity-50'
+                                }`}
+                                title={canSendTemplate ? 'Send WhatsApp Template to this lead' : 'Lead does not have a valid phone number'}
+                            >
+                                <FileText size={14} />
+                                <span>Send WhatsApp Template</span>
+                            </button>
+                        )}
+                    </>
+                ) : isInstagram ? (
+                    <div className="flex items-center gap-2 text-xs text-zinc-400 min-w-0">
+                        <Instagram size={14} className="text-pink-400 shrink-0" />
+                        <span className="font-medium text-white truncate">{getInstagramDisplayHandle(lead, leadDetail)}</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-pink-500/10 border border-pink-500/20 uppercase tracking-wider text-pink-300 shrink-0">
+                            {lead.source || 'Instagram'}
+                        </span>
+                    </div>
+                ) : (
+                    <div className="flex items-center gap-2 text-xs text-zinc-400 min-w-0">
+                        {chKey === LEAD_CHANNELS.EMAIL ? (
+                            <Mail size={14} className="text-orange-400 shrink-0" />
+                        ) : chKey === LEAD_CHANNELS.TWILIO ? (
+                            <Zap size={14} className="text-red-400 shrink-0" />
+                        ) : (
+                            <Phone size={14} className="text-indigo-400 shrink-0" />
+                        )}
+                        <span className="font-medium text-white truncate">
+                            {chKey === LEAD_CHANNELS.EMAIL
+                                ? (leadDetail?.email || lead?.email || lead.name || 'Email Lead')
+                                : (displayPhone || 'No phone number')}
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 uppercase tracking-wider text-zinc-400 shrink-0">
+                            {lead.source || 'Lead'}
+                        </span>
+                    </div>
                 )}
             </div>
 
@@ -1481,18 +1522,7 @@ function WorkspaceContent({ upgraded, workspaceId }) {
             if (requestId !== listRequestRef.current) return;
             const normalizedItems = (res.items || []).map(normalizeLead);
 
-            setLeads(prev => {
-                const list = isAppend ? [...prev, ...normalizedItems] : normalizedItems;
-                const unique = [];
-                const seen = new Set();
-                for (const item of list) {
-                    if (!seen.has(item.id)) {
-                        seen.add(item.id);
-                        unique.push(item);
-                    }
-                }
-                return unique;
-            });
+            setLeads(prev => mergePaginatedLeads(prev, normalizedItems, isAppend));
 
             if (!isAppend) {
                 const initialLeadId = initialLeadRef.current;
@@ -1500,9 +1530,10 @@ function WorkspaceContent({ upgraded, workspaceId }) {
                 if (initialLeadId && !upgraded) setActiveView('chat');
                 initialLeadRef.current = null;
             }
-            setTotalCount(res.total || 0);
-            setLockedLeadsCount(res.locked_leads_count || 0);
-            setHasMore((currentOffset + LIMIT) < (res.total || 0));
+            const nextTotal = res.total ?? 0;
+            setTotalCount(nextTotal);
+            setLockedLeadsCount(res.locked_leads_count ?? 0);
+            setHasMore(computeHasMore(currentOffset, normalizedItems.length, nextTotal));
             setOffset(currentOffset);
         } catch (err) {
             if (requestId === listRequestRef.current) {
@@ -1525,9 +1556,9 @@ function WorkspaceContent({ upgraded, workspaceId }) {
         setOffset(0);
         fetchLeadsList(0, false, debouncedSearch);
         return () => { listRequestRef.current += 1; };
-    // Fetch identity is the applied query, not selection or list updates.
+    // Fetch identity is the applied query and active workspace.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [debouncedSearch, selectedFilter, filters]);
+    }, [debouncedSearch, selectedFilter, filters, effectiveWsId]);
 
     useEffect(() => {
         if (!upgraded) return;
@@ -1946,6 +1977,8 @@ function WorkspaceContent({ upgraded, workspaceId }) {
                             onSelect={l => handleSelectLead(l.id, l)}
                             show={true}
                             loading={loading}
+                            offset={offset}
+                            pageSize={LIMIT}
                             totalCount={totalCount}
                             hasMore={hasMore}
                             onLoadMore={() => fetchLeadsList(offset + LIMIT, true)}
@@ -1965,7 +1998,11 @@ function WorkspaceContent({ upgraded, workspaceId }) {
                                     leadDetail={leadsDetails[selectedLeadId]}
                                     onBack={null}
                                     onOpenInInbox={handleOpenInInbox}
-                                    onOpenTemplateModal={() => setShowTemplateModal(true)}
+                                    onOpenTemplateModal={isWhatsAppTemplateChannel(selectedLead, leadsDetails[selectedLeadId]) ? () => {
+                                        if (canSendWhatsAppTemplate(selectedLead, leadsDetails[selectedLeadId])) {
+                                            setShowTemplateModal(true);
+                                        }
+                                    } : undefined}
                                     onToggleFavorite={handleToggleFavorite}
                                     onToggleOverview={() => setDesktopDrawerOpen(prev => !prev)}
                                 />
@@ -2032,6 +2069,8 @@ function WorkspaceContent({ upgraded, workspaceId }) {
                                     }}
                                     show={true}
                                     loading={loading}
+                                    offset={offset}
+                                    pageSize={LIMIT}
                                     totalCount={totalCount}
                                     hasMore={hasMore}
                                     onLoadMore={() => fetchLeadsList(offset + LIMIT, true)}
@@ -2053,7 +2092,11 @@ function WorkspaceContent({ upgraded, workspaceId }) {
                                         leadDetail={leadsDetails[selectedLeadId]}
                                         onBack={() => setActiveView('leads')}
                                         onOpenInInbox={handleOpenInInbox}
-                                        onOpenTemplateModal={() => setShowTemplateModal(true)}
+                                        onOpenTemplateModal={isWhatsAppTemplateChannel(selectedLead, leadsDetails[selectedLeadId]) ? () => {
+                                            if (canSendWhatsAppTemplate(selectedLead, leadsDetails[selectedLeadId])) {
+                                                setShowTemplateModal(true);
+                                            }
+                                        } : undefined}
                                         onToggleFavorite={handleToggleFavorite}
                                         onToggleOverview={() => setActiveView('overview')}
                                         isTabletView={true}
@@ -2113,14 +2156,14 @@ function WorkspaceContent({ upgraded, workspaceId }) {
             )}
 
             {/* Send WhatsApp Template Modal popup for Leads Workspace */}
-            {showTemplateModal && (
+            {showTemplateModal && canSendWhatsAppTemplate(selectedLead, leadsDetails[selectedLeadId]) && (
                 <SendTemplateModal
                     isOpen={showTemplateModal}
                     onClose={() => setShowTemplateModal(false)}
                     workspace={{ id: workspaceId }}
                     lead={selectedLead ? {
                         ...selectedLead,
-                        phone: selectedLead.phone || leadsDetails[selectedLeadId]?.phone || ''
+                        phone: getDisplayPhone(selectedLead, leadsDetails[selectedLeadId])
                     } : null}
                     onSuccess={handleSendTemplateSuccess}
                 />
