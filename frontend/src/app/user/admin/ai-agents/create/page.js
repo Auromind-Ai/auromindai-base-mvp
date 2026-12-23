@@ -131,10 +131,60 @@ const DEFAULT_AI_CONFIG = {
   example_user_message: '',
 };
 
+/**
+ * Reusable animated toggle switch matching the dark purple wizard theme.
+ */
+function WizardToggle({ checked, onClick, disabled = false, title, activeClass = 'bg-purple-600', size = 'md' }) {
+  const isSmall = size === 'sm';
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      title={title}
+      onClick={onClick}
+      className={`${isSmall ? 'w-9 h-5' : 'w-11 h-6'} rounded-full transition-colors relative p-0.5 shrink-0 ${
+        disabled
+          ? 'opacity-40 cursor-not-allowed bg-zinc-800'
+          : checked
+          ? `${activeClass} cursor-pointer shadow-[0_0_12px_rgba(147,51,234,0.45)]`
+          : 'bg-zinc-700/90 hover:bg-zinc-600 cursor-pointer'
+      }`}
+    >
+      <motion.div
+        animate={{ x: checked ? (isSmall ? 16 : 20) : 0 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+        className={`${isSmall ? 'w-4 h-4' : 'w-5 h-5'} rounded-full bg-white shadow-md`}
+      />
+    </button>
+  );
+}
+
+/**
+ * Reusable purple-filled range slider for AI generation parameters.
+ */
+function WizardRangeSlider({ value, min, max, step, onChange }) {
+  const numericVal = Number(value) || 0;
+  const pct = Math.max(0, Math.min(100, ((numericVal - min) / (max - min)) * 100));
+  return (
+    <input
+      type="range"
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      onChange={onChange}
+      style={{
+        background: `linear-gradient(to right, #9333ea 0%, #a855f7 ${pct}%, rgba(255,255,255,0.12) ${pct}%, rgba(255,255,255,0.12) 100%)`,
+      }}
+      className="w-full h-1.5 rounded-full appearance-none cursor-pointer focus:outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-purple-400 [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-[0_0_10px_rgba(168,85,247,0.85)] [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-purple-400 [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow-[0_0_10px_rgba(168,85,247,0.85)]"
+    />
+  );
+}
+
 export default function CreateAgentWizard() {
   return (
     <Suspense fallback={
-      <div className="flex-1 flex items-center justify-center min-h-screen bg-[#070b13] text-zinc-400 text-xs">
+      <div className="flex-1 flex items-center justify-center min-h-0 h-full bg-[#060913] text-white/50 text-sm">
         <Loader2 size={24} className="animate-spin text-purple-500 mr-2" />
         <span>Loading wizard...</span>
       </div>
@@ -208,7 +258,9 @@ function CreateAgentWizardContent() {
   const [newWebsiteUrl, setNewWebsiteUrl] = useState('');
   const [isKnowledgeBusy, setIsKnowledgeBusy] = useState(false);
   const [knowledgeFeedback, setKnowledgeFeedback] = useState({ message: '', type: '' });
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const fileInputRef = useRef(null);
+  const contentScrollRef = useRef(null);
 
   // Load models, channels metadata, and existing agent or draft on mount
   useEffect(() => {
@@ -409,12 +461,17 @@ function CreateAgentWizardContent() {
     return true;
   };
 
+  const scrollWizardTop = () => {
+    contentScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleNext = () => {
     if (!validateStep(currentStep)) return;
     persistDraft(formData);
     if (currentStep < 5) {
       setCurrentStep((prev) => prev + 1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollWizardTop();
     }
   };
 
@@ -422,7 +479,7 @@ function CreateAgentWizardContent() {
     setErrorMessage('');
     if (currentStep > 1) {
       setCurrentStep((prev) => prev - 1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollWizardTop();
     }
   };
 
@@ -483,10 +540,11 @@ function CreateAgentWizardContent() {
     }
   };
 
-  // Helper for step jump from Review
+  // Helper for step jump from sidebar or Review
   const jumpToStep = (stepNumber) => {
+    setErrorMessage('');
     setCurrentStep(stepNumber);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollWizardTop();
   };
 
   // File Upload Handler (Direct Vector DB Chunking with Collection Tag)
@@ -822,2009 +880,1923 @@ function CreateAgentWizardContent() {
     }));
   };
 
-
+  const progressPercent = currentStep * 20;
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen bg-[#070b13] text-white">
-      {/* Wizard Header Bar */}
-      <header className="px-8 py-5 border-b border-white/[0.08] flex items-center justify-between bg-[#080d16]/80 backdrop-blur-md sticky top-0 z-30">
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={currentStep === 1 ? () => router.push('/ai-agents') : handleBack}
-            className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition-colors cursor-pointer"
-            title="Go Back"
-          >
-            <ArrowLeft size={16} />
-          </button>
-          <div>
-            <h1 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
-              <span>{editId ? 'Edit AI Agent' : 'Create AI Agent'}</span>
+    <div className="flex-1 flex flex-col min-h-0 h-full overflow-hidden bg-[#050811] bg-[radial-gradient(ellipse_at_top,_rgba(124,58,237,0.14),_transparent_58%)] text-white p-2 sm:p-3 lg:p-4">
+      {/* Main Framed Wizard Container */}
+      <div className="w-full flex-1 min-h-0 flex flex-col rounded-2xl bg-[#090d1a]/95 border border-purple-500/20 shadow-[0_24px_80px_-24px_rgba(109,40,217,0.35)] overflow-hidden">
+        {/* Wizard Top Header */}
+        <header className="px-5 sm:px-7 py-4 border-b border-white/[0.07] bg-[#0b1020]/90 flex items-center justify-between gap-4 shrink-0">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-medium text-white tracking-tight">
+              {editId ? 'Edit AI Agent' : 'Create AI Agent'}
             </h1>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs sm:text-sm text-white/50 mt-0.5 truncate">
               Set up your AI agent to handle conversations and grow your business.
             </p>
           </div>
-        </div>
 
-        {/* Stepper Progress Indicator */}
-        <div className="hidden lg:flex items-center gap-2">
-          {STEPS.map((s, index) => {
-            const isPassed = currentStep > s.id;
-            const isCurrent = currentStep === s.id;
-            return (
-              <div key={s.id} className="flex items-center">
-                <button
-                  type="button"
-                  onClick={() => jumpToStep(s.id)}
-                  className="flex items-center gap-2 group cursor-pointer"
-                >
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold transition-all ${
-                      isCurrent
-                        ? 'bg-purple-600 text-white ring-4 ring-purple-600/20 shadow-md shadow-purple-900/50'
-                        : isPassed
-                        ? 'bg-emerald-500 text-white'
-                        : 'bg-[#121927] text-zinc-400 border border-white/10 group-hover:border-purple-500/50'
-                    }`}
-                  >
-                    {isPassed ? <Check size={13} strokeWidth={2.5} /> : s.id}
-                  </div>
-                  <span
-                    className={`text-xs font-medium transition-colors ${
-                      isCurrent ? 'text-white' : isPassed ? 'text-zinc-300' : 'text-zinc-500 group-hover:text-zinc-400'
-                    }`}
-                  >
-                    {s.label}
-                  </span>
-                </button>
-                {index < STEPS.length - 1 && (
-                  <div className="w-8 h-px bg-white/15 mx-2" />
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Right Header Actions */}
-        <div className="flex items-center gap-3">
           <Link
             href="/ai-agents"
-            className="px-4 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 transition-colors"
+            className="px-3.5 py-1.5 rounded-lg text-sm font-normal text-white/50 hover:text-white hover:bg-white/[0.06] border border-transparent hover:border-white/10 transition-colors shrink-0"
           >
             Cancel
           </Link>
+        </header>
 
-          {currentStep < 5 ? (
-            <button
-              type="button"
-              onClick={handleNext}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white text-xs font-semibold shadow-lg shadow-purple-900/30 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-            >
-              <span>Continue</span>
-              <ArrowRight size={14} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={handleCreateAgent}
-              className="inline-flex items-center gap-2 px-6 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white text-xs font-semibold shadow-lg shadow-purple-900/30 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-50"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 size={14} className="animate-spin" />
-                  <span>Saving Agent...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles size={14} />
-                  <span>{editId ? 'Save Changes' : 'Create AI Agent'}</span>
-                </>
-              )}
-            </button>
-          )}
-        </div>
-      </header>
-
-      {/* Error Banner */}
-      {errorMessage && (
-        <div className="max-w-5xl mx-auto w-full px-8 pt-4">
-          <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <AlertCircle size={16} className="shrink-0" />
-              <span>{errorMessage}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setErrorMessage('')}
-              className="text-red-400 hover:text-red-300"
-            >
-              <X size={14} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Step Content */}
-      <div className="flex-1 max-w-6xl w-full mx-auto px-8 py-8">
-        <AnimatePresence mode="wait">
-          {/* ============================================================ */}
-          {/* SCREEN 2 — STEP 1: BASIC INFORMATION */}
-          {/* ============================================================ */}
-          {currentStep === 1 && (
-            <motion.div
-              key="step1"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-8"
-            >
-              {/* Left Column: Agent Type */}
-              <div className="lg:col-span-5 space-y-3">
-                <h2 className="text-sm font-semibold text-white mb-2">Agent Type</h2>
-                <div className="space-y-2.5">
-                  {AGENT_TYPES.map((type) => {
-                    const isSelected = formData.agent_type === type.id;
-                    return (
-                      <button
-                        key={type.id}
-                        type="button"
-                        onClick={() =>
-                          setFormData((prev) => ({ ...prev, agent_type: type.id }))
-                        }
-                        className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-left border transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-[#15132d] border-purple-500/60 shadow-lg shadow-purple-900/20 ring-1 ring-purple-500/40'
-                            : 'bg-[#0c1220]/70 border-white/[0.08] hover:border-white/20 hover:bg-[#0c1220]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                              isSelected
-                                ? 'bg-purple-600 text-white shadow-md shadow-purple-900/40'
-                                : 'bg-white/5 text-zinc-400 border border-white/5'
-                            }`}
-                          >
-                            {type.icon}
-                          </div>
-                          <div>
-                            <div className="text-xs font-semibold text-white">{type.title}</div>
-                            <div className="text-[11px] text-zinc-400 mt-0.5">{type.description}</div>
-                          </div>
-                        </div>
-                        {isSelected && (
-                          <div className="w-5 h-5 rounded-full bg-purple-600 flex items-center justify-center text-white shrink-0">
-                            <Check size={12} strokeWidth={3} />
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Right Column: Basic Information Form */}
-              <div className="lg:col-span-7 rounded-2xl bg-[#0c1220]/80 border border-white/[0.08] p-6 space-y-4">
-                <h2 className="text-sm font-semibold text-white pb-3 border-b border-white/5">
-                  Basic Information
-                </h2>
-
-                {/* Agent Name */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-zinc-300 flex items-center justify-between">
-                    <span>Agent Name <span className="text-red-400">*</span></span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g. Sales Assistant"
-                    className="w-full bg-[#121927] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/50 transition-colors"
-                  />
-                </div>
-
-                {/* Description */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-medium text-zinc-300">
-                    <span>Description</span>
-                    <span className="text-[10px] text-zinc-500">
-                      {formData.description.length}/500
-                    </span>
-                  </div>
-                  <textarea
-                    rows={3}
-                    maxLength={500}
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Describe what this agent does..."
-                    className="w-full bg-[#121927] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/50 transition-colors resize-none"
-                  />
-                </div>
-
-                {/* Profile Image */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-zinc-300">Profile Image</label>
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-violet-600 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-purple-900/30 overflow-hidden relative border border-purple-400/30 shrink-0">
-                      {formData.avatar_url ? (
-                        <img
-                          src={formData.avatar_url}
-                          alt="Agent Profile Preview"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <Bot size={28} />
-                      )}
-                    </div>
-                    <div>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        id="avatar-upload"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            const previewUrl = URL.createObjectURL(file);
-                            setFormData((prev) => ({ ...prev, avatar_url: previewUrl }));
-
-                            try {
-                              const res = await api.uploadFile(file, workspaceId);
-                              if (res?.url) {
-                                setFormData((prev) => ({ ...prev, avatar_url: res.url }));
-                              }
-                            } catch (err) {
-                              console.warn("Avatar upload warning, using local preview:", err);
-                            }
-                          }
-                        }}
-                      />
-                      <div className="flex items-center gap-2">
-                        <label
-                          htmlFor="avatar-upload"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-300 hover:text-white cursor-pointer transition-colors"
-                        >
-                          <Upload size={13} />
-                          <span>{formData.avatar_url ? 'Change Image' : 'Upload Image'}</span>
-                        </label>
-                        {formData.avatar_url && (
-                          <button
-                            type="button"
-                            onClick={() => setFormData((prev) => ({ ...prev, avatar_url: '' }))}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-red-500/20 border border-white/10 text-xs font-medium text-zinc-400 hover:text-red-400 transition-colors cursor-pointer"
-                          >
-                            <Trash2 size={12} />
-                            <span>Remove</span>
-                          </button>
-                        )}
-                      </div>
-                      <p className="text-[10px] text-zinc-500 mt-1">
-                        Recommended: 256x256 PNG or JPG
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Grid: Language & Tone */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-zinc-300">Primary Language</label>
-                    <select
-                      value={formData.language}
-                      onChange={(e) => setFormData({ ...formData, language: e.target.value })}
-                      className="w-full bg-[#121927] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500/50 transition-colors"
-                    >
-                      <option value="English (India)">English (India)</option>
-                      <option value="English (US)">English (US)</option>
-                      <option value="English (UK)">English (UK)</option>
-                      <option value="Hindi">Hindi</option>
-                      <option value="Tamil">Tamil</option>
-                      <option value="Spanish">Spanish</option>
-                      <option value="German">German</option>
-                      <option value="French">French</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-zinc-300">Tone of Voice</label>
-                    <select
-                      value={formData.tone_of_voice}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          tone_of_voice: e.target.value,
-                          ai_config: { ...formData.ai_config, tone: e.target.value },
-                        })
-                      }
-                      className="w-full bg-[#121927] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500/50 transition-colors"
-                    >
-                      <option value="Friendly & Professional">Friendly & Professional</option>
-                      <option value="Casual & Conversational">Casual & Conversational</option>
-                      <option value="Sales & Persuasive">Sales & Persuasive</option>
-                      <option value="Empathetic & Supportive">Empathetic & Supportive</option>
-                      <option value="Concise & Direct">Concise & Direct</option>
-                      <option value="Formal & Authoritative">Formal & Authoritative</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Grid: Business Name & Website */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-zinc-300">Business Name</label>
-                    <input
-                      type="text"
-                      value={formData.business_name}
-                      onChange={(e) => setFormData({ ...formData, business_name: e.target.value })}
-                      placeholder="e.g. Acme Corp"
-                      className="w-full bg-[#121927] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/50 transition-colors"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-zinc-300">Website (Optional)</label>
-                    <input
-                      type="url"
-                      value={formData.website_url}
-                      onChange={(e) => setFormData({ ...formData, website_url: e.target.value })}
-                      placeholder="https://www.example.com"
-                      className="w-full bg-[#121927] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/50 transition-colors"
-                    />
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* ============================================================ */}
-          {/* SCREEN 3 — STEP 2: SELECT CHANNELS */}
-          {/* ============================================================ */}
-          {currentStep === 2 && (
-            <motion.div
-              key="step2"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-6"
-            >
-              <div>
-                <h2 className="text-base font-bold text-white tracking-tight">Select Channels</h2>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  Choose the channels where your agent will be active.
-                </p>
-              </div>
-
-              {/* Channels 3-column Grid (WhatsApp, Instagram, Twilio) */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {[
-                  {
-                    id: 'whatsapp',
-                    name: 'WhatsApp Business',
-                    description: 'Connect your WhatsApp Business account',
-                    iconBg: 'bg-emerald-500',
-                    icon: (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                      </svg>
-                    ),
-                  },
-                  {
-                    id: 'instagram',
-                    name: 'Instagram',
-                    description: 'Connect your Instagram Business account',
-                    iconBg: 'bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600',
-                    icon: (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                      </svg>
-                    ),
-                  },
-                  {
-                    id: 'twilio',
-                    name: 'Twilio SMS',
-                    description: 'Connect Twilio for SMS & phone messaging',
-                    iconBg: 'bg-red-500',
-                    icon: (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                      </svg>
-                    ),
-                  },
-                ].map((channel) => {
-                  const backendChannel = channelsData.find((c) => c.id === channel.id);
-                  const isAllowedByPlan = isChannelAllowed(channel.id);
-                  const isConnected = isAllowedByPlan && Boolean(backendChannel?.connected);
-                  const isEnabled = isAllowedByPlan && isConnected && (
-                    formData.channels_config[channel.id]?.enabled !== undefined
-                      ? Boolean(formData.channels_config[channel.id]?.enabled)
-                      : true
-                  );
-
-                  return (
-                    <div
-                      key={channel.id}
-                      className={`p-4 rounded-2xl bg-[#0c1220]/80 border transition-all flex flex-col justify-between gap-4 ${
-                        !isAllowedByPlan ? 'opacity-70 border-amber-500/20' : 'border-white/[0.08] hover:border-white/15'
-                      }`}
-                    >
-                      <div className="flex items-start gap-3.5">
-                        <div
-                          className={`w-11 h-11 rounded-2xl flex items-center justify-center text-white shrink-0 ${channel.iconBg}`}
-                        >
-                          {channel.icon}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs font-semibold text-white">{channel.name}</h3>
-                          <p className="text-[11px] text-zinc-400 mt-0.5 line-clamp-2">{channel.description}</p>
-                          <div className="flex items-center gap-2 mt-2">
-                            {!isAllowedByPlan ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border bg-amber-500/10 text-amber-400 border-amber-500/20">
-                                <Lock size={10} />
-                                <span>Not in {planName} plan</span>
-                              </span>
-                            ) : (
-                              <span
-                                className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${
-                                  isConnected
-                                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                                    : 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20'
-                                }`}
-                              >
-                                <span
-                                  className={`w-1 h-1 rounded-full ${
-                                    isConnected ? 'bg-emerald-400' : 'bg-zinc-500'
-                                  }`}
-                                />
-                                <span>{isConnected ? 'Connected' : 'Not Connected'}</span>
-                              </span>
-                            )}
-                            {!isAllowedByPlan ? (
-                              <button
-                                type="button"
-                                onClick={() => router.push('/billing/payment')}
-                                className="text-[10px] text-amber-400 hover:text-amber-300 font-semibold underline cursor-pointer"
-                              >
-                                Upgrade →
-                              </button>
-                            ) : !isConnected && (
-                              <button
-                                type="button"
-                                onClick={() => router.push('/user/admin/channels')}
-                                className="text-[10px] text-purple-400 hover:text-purple-300 underline cursor-pointer"
-                              >
-                                Connect →
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Toggle Switch */}
-                      <div className="flex items-center justify-between pt-2 border-t border-white/5">
-                        <span className="text-[11px] text-zinc-400">Enable on Agent</span>
-                        <button
-                          type="button"
-                          disabled={!isAllowedByPlan}
-                          onClick={() => {
-                            if (!isAllowedByPlan) {
-                              setErrorMessage(`${channel.name} channel is not included in your ${planName?.toUpperCase()} plan. Please upgrade your plan.`);
-                              return;
-                            }
-                            if (!isConnected) {
-                              setErrorMessage(`Please connect ${channel.name} in Growth > Channels before enabling it.`);
-                              return;
-                            }
-                            setErrorMessage('');
-                            setFormData((prev) => {
-                              const currentEnabled = isEnabled;
-                              const nextEnabled = !currentEnabled;
-                              return {
-                                ...prev,
-                                channels_config: {
-                                  ...prev.channels_config,
-                                  [channel.id]: {
-                                    ...prev.channels_config[channel.id],
-                                    enabled: nextEnabled,
-                                    user_disabled: !nextEnabled,
-                                  },
-                                },
-                              };
-                            });
-                          }}
-                          className={`w-11 h-6 rounded-full transition-colors relative p-0.5 shrink-0 ${
-                            !isAllowedByPlan ? 'opacity-40 cursor-not-allowed bg-zinc-800' : isEnabled ? 'bg-purple-600 cursor-pointer' : 'bg-zinc-700 cursor-pointer'
-                          }`}
-                        >
-                          <motion.div
-                            animate={{ x: isEnabled ? 20 : 0 }}
-                            transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                            className="w-5 h-5 rounded-full bg-white shadow-md"
-                          />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Channel Settings Section */}
-              <div className="rounded-2xl bg-[#0c1220]/80 border border-white/[0.08] p-5 space-y-4">
-                <h3 className="text-xs font-semibold text-white tracking-wide uppercase">
-                  Channel Settings
-                </h3>
-
-                <div className="space-y-3">
-                  {[
-                    {
-                      key: 'auto_reply',
-                      title: 'Auto reply on all channels',
-                      description: 'Automatically respond to new messages as soon as they arrive on WhatsApp, Instagram, and Twilio.',
-                    },
-                    {
-                      key: 'sync_crm',
-                      title: 'Sync all conversations to CRM',
-                      description: 'Save all customer inquiries, messages, and captured leads directly into CRM.',
-                    },
-                    {
-                      key: 'channel_specific_tone',
-                      title: 'Use channel specific tone',
-                      description: 'Customize different tone presets individually for WhatsApp, Instagram, and Twilio.',
-                    },
-                  ].map((setting) => {
-                    const isChecked = Boolean(formData.channel_settings[setting.key]);
-                    return (
-                      <div key={setting.key} className="flex items-center justify-between gap-4 py-1">
-                        <div>
-                          <div className="text-lg font-medium text-white">{setting.title}</div>
-                          <div className="text-[11px] text-zinc-400">{setting.description}</div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFormData((prev) => ({
-                              ...prev,
-                              channel_settings: {
-                                ...prev.channel_settings,
-                                [setting.key]: !isChecked,
-                              },
-                            }));
-                          }}
-                          className={`w-11 h-6 rounded-full transition-colors relative p-0.5 cursor-pointer shrink-0 ${
-                            isChecked ? 'bg-purple-600' : 'bg-zinc-700'
-                          }`}
-                        >
-                          <motion.div
-                            animate={{ x: isChecked ? 20 : 0 }}
-                            transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                            className="w-5 h-5 rounded-full bg-white shadow-md"
-                          />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Per-Channel Tone Selection Accordion (visible when channel_specific_tone is true) */}
-                <AnimatePresence>
-                  {formData.channel_settings?.channel_specific_tone && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="overflow-hidden pt-3 border-t border-white/[0.08]"
-                    >
-                      <div className="p-4 rounded-xl bg-[#101726]/80 border border-purple-500/20 space-y-3.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-purple-300 uppercase tracking-wide">
-                            Channel Tone Customization
-                          </span>
-                          <span className="text-[10px] text-zinc-400">
-                            Customizes the agent&apos;s communication tone per channel
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
-                          {/* WhatsApp Tone */}
-                          <div className="space-y-1.5">
-                            <label className="text-[11px] font-medium text-zinc-300 flex items-center gap-1.5">
-                              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                              WhatsApp Tone
-                            </label>
-                            <div className="relative">
-                              <select
-                                value={formData.channel_settings?.channel_tones?.whatsapp || 'Friendly & Professional'}
-                                onChange={(e) =>
-                                  setFormData((prev) => ({
-                                    ...prev,
-                                    channel_settings: {
-                                      ...prev.channel_settings,
-                                      channel_tones: {
-                                        ...prev.channel_settings.channel_tones,
-                                        whatsapp: e.target.value,
-                                      },
-                                    },
-                                  }))
-                                }
-                                className="w-full h-9 px-3 pr-8 rounded-lg bg-[#0c1220] border border-white/10 text-xs text-white focus:outline-none focus:border-purple-500 transition-colors appearance-none cursor-pointer"
-                              >
-                                {TONE_OPTIONS.map((t) => (
-                                  <option key={t} value={t} className="bg-[#0c1220] text-white">
-                                    {t}
-                                  </option>
-                                ))}
-                              </select>
-                              <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
-                            </div>
-                          </div>
-
-                          {/* Instagram Tone */}
-                          <div className="space-y-1.5">
-                            <label className="text-[11px] font-medium text-zinc-300 flex items-center gap-1.5">
-                              <span className="w-2 h-2 rounded-full bg-pink-500" />
-                              Instagram Tone
-                            </label>
-                            <div className="relative">
-                              <select
-                                value={formData.channel_settings?.channel_tones?.instagram || 'Casual & Conversational'}
-                                onChange={(e) =>
-                                  setFormData((prev) => ({
-                                    ...prev,
-                                    channel_settings: {
-                                      ...prev.channel_settings,
-                                      channel_tones: {
-                                        ...prev.channel_settings.channel_tones,
-                                        instagram: e.target.value,
-                                      },
-                                    },
-                                  }))
-                                }
-                                className="w-full h-9 px-3 pr-8 rounded-lg bg-[#0c1220] border border-white/10 text-xs text-white focus:outline-none focus:border-purple-500 transition-colors appearance-none cursor-pointer"
-                              >
-                                {TONE_OPTIONS.map((t) => (
-                                  <option key={t} value={t} className="bg-[#0c1220] text-white">
-                                    {t}
-                                  </option>
-                                ))}
-                              </select>
-                              <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
-                            </div>
-                          </div>
-
-                          {/* Twilio Tone */}
-                          <div className="space-y-1.5">
-                            <label className="text-[11px] font-medium text-zinc-300 flex items-center gap-1.5">
-                              <span className="w-2 h-2 rounded-full bg-red-500" />
-                              Twilio SMS Tone
-                            </label>
-                            <div className="relative">
-                              <select
-                                value={formData.channel_settings?.channel_tones?.twilio || 'Concise & Direct'}
-                                onChange={(e) =>
-                                  setFormData((prev) => ({
-                                    ...prev,
-                                    channel_settings: {
-                                      ...prev.channel_settings,
-                                      channel_tones: {
-                                        ...prev.channel_settings.channel_tones,
-                                        twilio: e.target.value,
-                                      },
-                                    },
-                                  }))
-                                }
-                                className="w-full h-9 px-3 pr-8 rounded-lg bg-[#0c1220] border border-white/10 text-xs text-white focus:outline-none focus:border-purple-500 transition-colors appearance-none cursor-pointer"
-                              >
-                                {TONE_OPTIONS.map((t) => (
-                                  <option key={t} value={t} className="bg-[#0c1220] text-white">
-                                    {t}
-                                  </option>
-                                ))}
-                              </select>
-                              <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </motion.div>
-          )}
-
-          {/* ============================================================ */}
-          {/* SCREEN 4 — STEP 3: AI CONFIGURATION */}
-          {/* ============================================================ */}
-          {currentStep === 3 && (
-            <motion.div
-              key="step3"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-6"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-bold text-white tracking-tight">AI Model Configuration</h2>
-                  <p className="text-xs text-zinc-400 mt-0.5">
-                    Choose the AI model and fine-tune parameters for your agent.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleResetAIConfig}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer"
-                >
-                  <RotateCcw size={12} />
-                  <span>Reset to Default</span>
-                </button>
-              </div>
-
-              {/* Model Provider Chips */}
-              {(() => {
-                const defaultProvidersList = [
-                  { provider: 'google', displayName: 'Google', hasPlatformKey: false, models: [] },
-                  { provider: 'groq', displayName: 'Groq', hasPlatformKey: false, models: [] },
-                ];
-                const activeProvidersList = (providersData.length > 0 ? providersData : defaultProvidersList)
-                  .filter((p) => p.provider === 'google' || p.provider === 'groq');
-                const currentProviderObj = activeProvidersList.find((p) => p.provider === formData.ai_config.provider) || activeProvidersList[0];
-                const availableModels = currentProviderObj?.models || [];
-                const isAvailable = Boolean(currentProviderObj?.hasPlatformKey && availableModels.length > 0);
-                const currentModelObj = availableModels.find((m) => m.id === formData.ai_config.model) || availableModels[0] || {
-                  id: formData.ai_config.model || '',
-                  name: formData.ai_config.model || (isAvailable ? 'No model selected' : 'Not available'),
-                  description: isAvailable
-                    ? 'AI model configured for this agent.'
-                    : 'This provider is currently unavailable. Please contact administrator.',
-                  contextWindow: 128000,
-                  maxTokensLimit: 4096,
-                  supportsTools: true,
-                  supportsStructuredOutput: true,
-                  isRecommended: false
-                };
-
+        {/* Split Body: Vertical Stepper Sidebar + Right Content Pane */}
+        <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+          {/* Left Vertical Stepper Sidebar */}
+          <aside className="w-full lg:w-[235px] xl:w-[250px] shrink-0 border-b lg:border-b-0 lg:border-r border-white/[0.07] bg-[#070a15]/85 p-3.5 lg:p-4 flex flex-col justify-between lg:min-h-0">
+            {/* Step List */}
+            <nav aria-label="Wizard steps" className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-x-visible lg:overflow-y-auto lg:min-h-0 no-scrollbar pb-1 lg:pb-0">
+              {STEPS.map((s) => {
+                const isPassed = currentStep > s.id;
+                const isCurrent = currentStep === s.id;
                 return (
-                  <>
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-medium text-zinc-300">Model Provider</label>
-                        <span className="text-[11px] text-zinc-400">
-                          {activeProvidersList.length} providers available
-                        </span>
-                      </div>
-
-                      {/* Provider Chips */}
-                      <div className="flex flex-wrap gap-2.5">
-                        {activeProvidersList.map((p) => {
-                          const isSelected = formData.ai_config.provider === p.provider;
-                          const hasLiveModels = Boolean(p.hasPlatformKey && p.models && p.models.length > 0);
-                          return (
-                            <button
-                              key={p.provider}
-                              type="button"
-                              onClick={() => {
-                                const fallback = p.models?.[0]?.id || '';
-                                setFormData((prev) => ({
-                                  ...prev,
-                                  ai_config: { ...prev.ai_config, provider: p.provider, model: fallback },
-                                }));
-                              }}
-                              className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition-all border cursor-pointer flex items-center gap-2 ${
-                                isSelected
-                                  ? 'bg-purple-600 text-white border-purple-500 shadow-lg shadow-purple-900/30'
-                                  : 'bg-[#101726] text-zinc-400 border-white/10 hover:text-white hover:border-white/20'
-                              }`}
-                            >
-                              <span>{p.displayName || p.provider}</span>
-                              {hasLiveModels ? (
-                                <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" title="Available on platform" />
-                              ) : (
-                                <span className="w-2 h-2 rounded-full bg-rose-400/80" title="Not available - contact administrator" />
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Status Banner when Provider is NOT configured on platform */}
-                      {!isAvailable && (
-                        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-start gap-3">
-                          <AlertCircle size={16} className="text-amber-400 shrink-0 mt-0.5" />
-                          <div className="space-y-1">
-                            <div className="font-semibold text-amber-300">
-                              {currentProviderObj?.displayName} is currently not available
-                            </div>
-                            <p className="text-[11px] text-amber-200/80 leading-relaxed">
-                              This provider is currently unavailable. Please contact administrator or select an active provider above.
-                            </p>
-                          </div>
-                        </div>
-                      )}
-
-
-                    </div>
-
-                    {/* Model Selection & Capabilities Box */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-medium text-zinc-300">Model</label>
-                          {isAvailable && currentModelObj.isRecommended && (
-                            <span className="text-[10px] text-emerald-400 font-medium">✓ Recommended</span>
-                          )}
-                        </div>
-
-                        {isAvailable ? (
-                          <select
-                            value={formData.ai_config.model}
-                            onChange={(e) => {
-                              const selectedId = e.target.value;
-                              const modelObj = availableModels.find((m) => m.id === selectedId);
-                              setFormData({
-                                ...formData,
-                                ai_config: {
-                                  ...formData.ai_config,
-                                  model: selectedId,
-                                  max_tokens: Math.min(formData.ai_config.max_tokens, modelObj?.maxTokensLimit || 4096)
-                                },
-                              });
-                            }}
-                            className="w-full bg-[#121927] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500/50 cursor-pointer"
-                          >
-                            {availableModels.map((m) => (
-                              <option key={m.id} value={m.id} className="bg-[#121927] text-white">
-                                {m.name || m.id} {m.isRecommended ? '— Recommended' : ''}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <div className="p-3 rounded-xl bg-[#121927]/60 border border-dashed border-zinc-700 text-zinc-400 text-xs flex items-center justify-between">
-                            <span className="italic">Not available — Contact administrator</span>
-                            <span className="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">Disabled</span>
-                          </div>
-                        )}
-
-                      </div>
-
-                      <div className="p-4 rounded-xl bg-[#121927] border border-white/10 flex flex-col justify-center">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-[11px] font-semibold text-purple-300">Model Description</span>
-                          <span className="text-[10px] text-zinc-400 capitalize">{currentProviderObj?.displayName || formData.ai_config.provider}</span>
-                        </div>
-                        <p className="text-xs text-zinc-300 leading-relaxed">
-                          {isAvailable
-                            ? (currentModelObj.description || 'Configured AI model for reasoning, conversation, and knowledge retrieval.')
-                            : 'This provider is currently unavailable. Please contact administrator.'}
-                        </p>
-                      </div>
-                    </div>
-                  </>
-                );
-              })()}
-
-              {/* Generation Parameters */}
-              <div className="rounded-2xl bg-[#0c1220]/80 border border-white/[0.08] p-5 space-y-5">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold text-white tracking-wide uppercase">
-                    Generation Parameters
-                  </h3>
-                  <span className="text-[10px] text-zinc-400 bg-white/[0.04] px-2 py-0.5 rounded-full border border-white/[0.06]">
-                    Fine-tune AI responses
-                  </span>
-                </div>
-
-                <div className="space-y-4">
-                  {/* Temperature */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs font-medium">
-                      <div className="flex items-center gap-2">
-                        <span className="text-zinc-300">Temperature</span>
-                        <span className="text-[10px] bg-purple-500/15 text-purple-300 border border-purple-500/30 px-1.5 py-0.5 rounded font-normal">
-                          Recommended: 0.3
-                        </span>
-                      </div>
-                      <span className="text-purple-300">{formData.ai_config.temperature}</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0.0}
-                      max={1.0}
-                      step={0.05}
-                      value={formData.ai_config.temperature}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          ai_config: { ...formData.ai_config, temperature: parseFloat(e.target.value) },
-                        })
-                      }
-                      className="w-full accent-purple-500 cursor-pointer"
-                    />
-                    <div className="flex items-center justify-between text-[10px] text-zinc-400">
-                      <span>↓ Decrease (0.0): Strict, factual & deterministic</span>
-                      <span>↑ Increase (1.0): Creative & varied (higher hallucination risk)</span>
-                    </div>
-                  </div>
-
-                  {/* Max Tokens */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs font-medium">
-                      <div className="flex items-center gap-2">
-                        <span className="text-zinc-300">Max Tokens</span>
-                        <span className="text-[10px] bg-white/[0.06] text-zinc-400 border border-white/[0.08] px-1.5 py-0.5 rounded font-normal">
-                          Default: 1024
-                        </span>
-                      </div>
-                      <span className="text-purple-300">{formData.ai_config.max_tokens}</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={128}
-                      max={4096}
-                      step={64}
-                      value={formData.ai_config.max_tokens}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          ai_config: { ...formData.ai_config, max_tokens: parseInt(e.target.value) },
-                        })
-                      }
-                      className="w-full accent-purple-500 cursor-pointer"
-                    />
-                    <div className="flex items-center justify-between text-[10px] text-zinc-500">
-                      <span>Maximum length of the response (128 - 4,096 tokens)</span>
-                    </div>
-                  </div>
-
-                  {/* Top P, Frequency & Presence Penalty */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                    {/* Top P */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-zinc-300">Top P</span>
-                          <span className="text-[9px] bg-purple-500/15 text-purple-300 border border-purple-500/30 px-1 py-0.5 rounded font-normal">
-                            Rec: 1.0
-                          </span>
-                        </div>
-                        <span className="text-purple-300">{formData.ai_config.top_p}</span>
-                      </div>
-                      <input
-                        type="number"
-                        step={0.05}
-                        min={0.1}
-                        max={1.0}
-                        value={formData.ai_config.top_p}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            ai_config: { ...formData.ai_config, top_p: parseFloat(e.target.value) },
-                          })
-                        }
-                        className="w-full bg-[#121927] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white"
-                      />
-                      <p className="text-[10px] text-zinc-400 leading-tight">
-                        <span className="text-zinc-300">↓ Decrease:</span> Focused vocabulary<br/>
-                        <span className="text-zinc-300">↑ Increase:</span> Broader word pool
-                      </p>
-                    </div>
-
-                    {/* Frequency Penalty */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-zinc-300">Frequency Penalty</span>
-                          <span className="text-[9px] bg-purple-500/15 text-purple-300 border border-purple-500/30 px-1 py-0.5 rounded font-normal">
-                            Rec: 0.0
-                          </span>
-                        </div>
-                        <span className="text-purple-300">{formData.ai_config.frequency_penalty}</span>
-                      </div>
-                      <input
-                        type="number"
-                        step={0.1}
-                        min={-2.0}
-                        max={2.0}
-                        value={formData.ai_config.frequency_penalty}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            ai_config: { ...formData.ai_config, frequency_penalty: parseFloat(e.target.value) },
-                          })
-                        }
-                        className="w-full bg-[#121927] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white"
-                      />
-                      <p className="text-[10px] text-zinc-400 leading-tight">
-                        <span className="text-zinc-300">↑ Increase:</span> Reduces word repetition<br/>
-                        <span className="text-zinc-300">↓ Decrease:</span> Allows repetition
-                      </p>
-                    </div>
-
-                    {/* Presence Penalty */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-zinc-300">Presence Penalty</span>
-                          <span className="text-[9px] bg-purple-500/15 text-purple-300 border border-purple-500/30 px-1 py-0.5 rounded font-normal">
-                            Rec: 0.0
-                          </span>
-                        </div>
-                        <span className="text-purple-300">{formData.ai_config.presence_penalty}</span>
-                      </div>
-                      <input
-                        type="number"
-                        step={0.1}
-                        min={-2.0}
-                        max={2.0}
-                        value={formData.ai_config.presence_penalty}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            ai_config: { ...formData.ai_config, presence_penalty: parseFloat(e.target.value) },
-                          })
-                        }
-                        className="w-full bg-[#121927] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white"
-                      />
-                      <p className="text-[10px] text-zinc-400 leading-tight">
-                        <span className="text-zinc-300">↑ Increase:</span> Introduces new topics<br/>
-                        <span className="text-zinc-300">↓ Decrease:</span> Stays on current topic
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Response Settings */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-zinc-300">Response Format</label>
-                  <select
-                    value={formData.ai_config.response_format}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        ai_config: { ...formData.ai_config, response_format: e.target.value },
-                      })
-                    }
-                    className="w-full bg-[#121927] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white"
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => jumpToStep(s.id)}
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer shrink-0 lg:w-full ${
+                      isCurrent
+                        ? 'bg-gradient-to-b from-[#814AC8]/40 to-[#221253]/40 border border-white/20 text-white shadow-[0_6px_24px_-6px_rgba(147,51,234,0.48)]'
+                        : isPassed
+                        ? 'border border-transparent text-zinc-200 hover:bg-white/[0.04]'
+                        : 'border border-transparent text-white/50 hover:text-zinc-200 hover:bg-white/[0.03]'
+                    }`}
                   >
-                    <option value="markdown">Markdown (Rich text)</option>
-                    <option value="plain_text">Plain text</option>
-                    <option value="json">Structured JSON</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-zinc-300">Max Response Time</label>
-                  <select
-                    value={formData.ai_config.max_response_time}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        ai_config: { ...formData.ai_config, max_response_time: e.target.value },
-                      })
-                    }
-                    className="w-full bg-[#121927] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white"
-                  >
-                    <option value="normal">Normal (5–10 seconds)</option>
-                    <option value="fast">Fast (&lt;5 seconds)</option>
-                    <option value="relaxed">Relaxed (10–30 seconds)</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* System Prompt Customizer (Required) */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-medium text-zinc-300">
-                    Custom System Prompt <span className="text-purple-400 font-semibold">* (Required)</span>
-                  </label>
-                  <span className="text-[10px] text-zinc-500">
-                    {formData.ai_config.system_prompt?.length || 0} characters
-                  </span>
-                </div>
-                <textarea
-                  rows={4}
-                  value={formData.ai_config.system_prompt}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      ai_config: { ...formData.ai_config, system_prompt: e.target.value },
-                    })
-                  }
-                  placeholder={`You are ${formData.name}, a helpful AI assistant representing ${formData.business_name || 'our company'}. Respond politely and accurately...`}
-                  className="w-full bg-[#121927] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/50 resize-y leading-relaxed"
-                />
-                <div className="flex items-center justify-between text-[10px] text-zinc-500">
-                  <span>Define greeting style, qualification questions, and escalation policies.</span>
-                </div>
-              </div>
-
-              {/* Razorpay Payment Links Tooling Toggle */}
-              <div className="p-4 rounded-xl bg-[#121927]/80 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-white">
-                      Allow AI to send Razorpay Payment Links
+                    <div
+                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium shrink-0 transition-all ${
+                        isCurrent
+                          ? 'bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-sm shadow-purple-500/50'
+                          : isPassed
+                          ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/30'
+                          : 'bg-[#141a2e] text-white/50 border border-white/10'
+                      }`}
+                    >
+                      {isPassed ? <Check size={12} strokeWidth={3} /> : s.id}
+                    </div>
+                    <span className={`text-sm whitespace-nowrap ${isCurrent ? 'font-medium text-white' : 'font-normal'}`}>
+                      {s.label}
                     </span>
-                    {!razorpayConnected && (
-                      <span
-                        title="Connect Razorpay in Channels first"
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30"
-                      >
-                        <Lock size={10} /> Connect Razorpay first
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-zinc-400">
-                    {razorpayConnected
-                      ? 'When enabled, the AI can generate payment links using your connected Razorpay account for verified KB/prompt prices.'
-                      : 'Connect your Razorpay keys in Channels → Integrations first to enable AI payment link generation.'}
-                  </p>
-                  {!razorpayConnected && (
-                    <Link
-                      href="/user/admin/channels"
-                      className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300 font-medium"
-                    >
-                      Go to Channels <ExternalLink size={11} />
-                    </Link>
-                  )}
-                </div>
+                  </button>
+                );
+              })}
+            </nav>
 
-                <button
-                  type="button"
-                  disabled={!razorpayConnected}
-                  title={!razorpayConnected ? 'Connect Razorpay in Settings/Channels first' : 'Toggle AI Razorpay payment links'}
-                  onClick={() => {
-                    if (!razorpayConnected) return;
-                    setFormData((prev) => ({
-                      ...prev,
-                      enable_razorpay_links: !prev.enable_razorpay_links,
-                    }));
-                  }}
-                  className={`w-10 h-5.5 rounded-full transition-colors relative p-0.5 shrink-0 ${
-                    !razorpayConnected
-                      ? 'bg-zinc-800 opacity-50 cursor-not-allowed'
-                      : formData.enable_razorpay_links
-                      ? 'bg-sky-500 cursor-pointer'
-                      : 'bg-zinc-700 cursor-pointer'
-                  }`}
-                >
-                  <motion.div
-                    animate={{ x: razorpayConnected && formData.enable_razorpay_links ? 18 : 0 }}
-                    transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                    className="w-4.5 h-4.5 rounded-full bg-white shadow-sm"
-                  />
-                </button>
+            {/* Bottom Step Progress Indicator */}
+            <div className="pt-3 lg:pt-4 mt-2 lg:mt-4 border-t border-white/[0.06] shrink-0">
+              <div className="flex items-center justify-between text-xs mb-2">
+                <span className="text-white/50 font-normal">Step {currentStep} of 5</span>
+                <span className="text-zinc-200 font-medium">{progressPercent}%</span>
               </div>
-            </motion.div>
-          )}
+              <div className="h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
+                <motion.div
+                  initial={false}
+                  animate={{ width: `${progressPercent}%` }}
+                  transition={{ duration: 0.3, ease: 'easeOut' }}
+                  className="h-full rounded-full bg-gradient-to-r from-violet-500 via-purple-500 to-fuchsia-500 shadow-[0_0_10px_rgba(168,85,247,0.6)]"
+                />
+              </div>
+            </div>
+          </aside>
 
-          {/* SCREEN 5 — STEP 4: KNOWLEDGE BASE */}
-          {currentStep === 4 && (
-            <motion.div
-              key="step4"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-6"
+          {/* Right Main Step Content + Bottom Navigation Footer */}
+          <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden bg-[#090d19]/60">
+            <div
+              ref={contentScrollRef}
+              className="flex-1 min-h-0 p-5 sm:p-6 lg:p-7 overflow-y-auto custom-scrollbar space-y-5"
             >
-              {/* Top Header Card with Global Toggles */}
-              <div className="p-5 md:p-6 rounded-2xl bg-[#0c1220]/80 border border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-1">
+              {/* Validation / API Error Banner */}
+              {errorMessage && (
+                <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-300 text-sm flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
-                      <Database size={18} />
-                    </div>
-                    <div>
-                      <h2 className="text-base font-bold text-white tracking-tight">Knowledge Base</h2>
-                      <p className="text-xs text-zinc-400">
-                        Equip your agent with company documents, live website data, and custom answers.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Global Knowledge Toggles */}
-                <div className="flex flex-wrap items-center gap-3">
-                  {/* Use Knowledge Base Toggle */}
-                  <div className="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-[#121927] border border-white/5">
-                    <span className="text-xs font-medium text-zinc-200">Use knowledge base</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const isChecked = formData.knowledge_config.settings.use_knowledge_base;
-                        setFormData((prev) => ({
-                          ...prev,
-                          knowledge_config: {
-                            ...prev.knowledge_config,
-                            settings: {
-                              ...prev.knowledge_config.settings,
-                              use_knowledge_base: !isChecked,
-                            },
-                          },
-                        }));
-                      }}
-                      className={`w-9 h-5 rounded-full transition-colors relative p-0.5 cursor-pointer shrink-0 ${
-                        formData.knowledge_config.settings.use_knowledge_base ? 'bg-purple-600' : 'bg-zinc-700'
-                      }`}
-                    >
-                      <motion.div
-                        animate={{ x: formData.knowledge_config.settings.use_knowledge_base ? 16 : 0 }}
-                        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                        className="w-4 h-4 rounded-full bg-white shadow-sm"
-                      />
-                    </button>
-                  </div>
-
-                  {/* Web Search Toggle */}
-                  <div className="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-[#121927] border border-white/5">
-                    <span className="text-xs font-medium text-zinc-200">Search Web (Live Data)</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const isChecked = formData.knowledge_config.settings.web_search;
-                        setFormData((prev) => ({
-                          ...prev,
-                          knowledge_config: {
-                            ...prev.knowledge_config,
-                            settings: {
-                              ...prev.knowledge_config.settings,
-                              web_search: !isChecked,
-                            },
-                          },
-                        }));
-                      }}
-                      className={`w-9 h-5 rounded-full transition-colors relative p-0.5 cursor-pointer shrink-0 ${
-                        formData.knowledge_config.settings.web_search ? 'bg-purple-600' : 'bg-zinc-700'
-                      }`}
-                    >
-                      <motion.div
-                        animate={{ x: formData.knowledge_config.settings.web_search ? 16 : 0 }}
-                        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                        className="w-4 h-4 rounded-full bg-white shadow-sm"
-                      />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Disabled Knowledge Warning Banner */}
-              {!formData.knowledge_config.settings.use_knowledge_base && (
-                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-center gap-2.5">
-                  <AlertCircle size={16} className="shrink-0 text-amber-400" />
-                  <span>Knowledge Base is currently turned off. Turn on <b>Use knowledge base</b> above to let your agent answer questions using these sources.</span>
-                </div>
-              )}
-
-              {/* Knowledge Base Activity or Error Banner */}
-              {knowledgeFeedback.message && (
-                <div
-                  className={`p-3.5 rounded-xl border flex items-center justify-between text-xs ${
-                    knowledgeFeedback.type === 'error'
-                      ? 'bg-rose-500/10 border-rose-500/20 text-rose-300'
-                      : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    {knowledgeFeedback.type === 'error' ? (
-                      <AlertCircle size={15} className="shrink-0" />
-                    ) : (
-                      <CheckCircle2 size={15} className="shrink-0" />
-                    )}
-                    <span>{knowledgeFeedback.message}</span>
+                    <AlertCircle size={16} className="shrink-0 text-red-400" />
+                    <span>{errorMessage}</span>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setKnowledgeFeedback({ message: '', type: '' })}
-                    className="text-zinc-400 hover:text-white cursor-pointer ml-2"
+                    onClick={() => setErrorMessage('')}
+                    className="text-red-400 hover:text-red-200 cursor-pointer shrink-0"
                   >
                     <X size={14} />
                   </button>
                 </div>
               )}
 
-              {isKnowledgeBusy && (
-                <div className="p-3.5 rounded-xl bg-purple-900/20 border border-purple-500/30 flex items-center gap-2 text-xs text-purple-200">
-                  <Loader2 size={15} className="animate-spin text-purple-400 shrink-0" />
-                  <span>Vector DB is indexing chunks into collection <b>{formData.knowledge_config.collection}</b>...</span>
-                </div>
-              )}
-
-              {/* Segmented Navigation Tabs */}
-              <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-[#0c1220]/80 border border-white/[0.08]">
-                {[
-                  { id: 'upload', label: 'Upload Documents', count: uploadedDocumentFiles.length, icon: <Upload size={14} /> },
-                  { id: 'website', label: 'Website Links', count: websiteUrlsList.length, icon: <Globe size={14} /> },
-                  { id: 'faq', label: 'Custom FAQs', count: formData.knowledge_config.faqs.length, icon: <FileText size={14} /> },
-                ].map((tab) => {
-                  const isActive = knowledgeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setKnowledgeTab(tab.id)}
-                      className={`flex-1 flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                        isActive
-                          ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-lg shadow-purple-900/30'
-                          : 'text-zinc-400 hover:text-white hover:bg-white/5'
-                      }`}
-                    >
-                      <span className="shrink-0">{tab.icon}</span>
-                      <span>{tab.label}</span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        isActive ? 'bg-white/20 text-white' : 'bg-white/5 text-zinc-400'
-                      }`}>
-                        {tab.count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Tab: Upload Files */}
-              {knowledgeTab === 'upload' && (
-                <div className="space-y-6">
-                  {/* Top Grid: Drop Zone + Guidance */}
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                    {/* Drag and Drop Zone */}
-                    <div
-                      onClick={() => fileInputRef.current?.click()}
-                      className="lg:col-span-8 p-8 min-h-[170px] rounded-2xl bg-[#0c1220]/80 border-2 border-dashed border-white/15 hover:border-purple-500/50 flex flex-col items-center justify-center text-center cursor-pointer transition-all group hover:bg-purple-950/10"
-                    >
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        multiple
-                        accept=".pdf,.doc,.docx,.txt,.csv"
-                        onChange={handleFileUpload}
-                        className="hidden"
-                      />
-                      <div className="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 mb-3 group-hover:scale-110 transition-transform shadow-md">
-                        <Upload size={22} />
+              <AnimatePresence mode="wait">
+                {/* ============================================================ */}
+                {/* STEP 1: BASIC INFORMATION */}
+                {/* ============================================================ */}
+                {currentStep === 1 && (
+                  <motion.div
+                    key="step1"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
+                    className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+                  >
+                    {/* Left Column: Agent Type */}
+                    <div className="lg:col-span-5 space-y-3">
+                      <h2 className="text-sm font-medium text-zinc-200 tracking-wide">Agent Type</h2>
+                      <div className="space-y-2.5">
+                        {AGENT_TYPES.map((type) => {
+                          const isSelected = formData.agent_type === type.id;
+                          return (
+                            <button
+                              key={type.id}
+                              type="button"
+                              onClick={() =>
+                                setFormData((prev) => ({ ...prev, agent_type: type.id }))
+                              }
+                              className={`w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl text-left border transition-all cursor-pointer ${
+                                isSelected
+                                  ? 'bg-gradient-to-b from-[#814AC8]/40 to-[#221253]/40 border-white/20 shadow-[0_8px_24px_-8px_rgba(147,51,234,0.45)] ring-1 ring-[#814AC8]'
+                                  : 'bg-[#0e1324]/85 border-white/[0.08] hover:border-white/20 hover:bg-[#13192e]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div
+                                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                                    isSelected
+                                      ? 'bg-[#814AC8] text-white shadow-md shadow-[#814AC8]/50'
+                                      : 'bg-white/[0.04] text-white/50 border border-white/[0.06]'
+                                  }`}
+                                >
+                                  {type.icon}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="text-sm font-medium text-white">{type.title}</div>
+                                  <div className="text-xs text-white/50 mt-0.5 leading-snug">{type.description}</div>
+                                </div>
+                              </div>
+                              {isSelected && (
+                                <div className="w-5 h-5 rounded-full bg-[#814AC8] flex items-center justify-center text-white shrink-0 shadow-sm shadow-[#814AC8]/50">
+                                  <Check size={12} strokeWidth={3} />
+                                </div>
+                              )}
+                            </button>
+                          );
+                        })}
                       </div>
-                      <div className="text-xs font-semibold text-white">
-                        Drag and drop files here, or <span className="text-purple-400 underline">click to browse</span>
+                    </div>
+
+                    {/* Right Column: Basic Information Form */}
+                    <div className="lg:col-span-7 rounded-2xl bg-[#0e1324]/90 border border-white/[0.08] p-5 space-y-4">
+                      <h2 className="text-sm font-medium text-white pb-3 border-b border-white/[0.06]">
+                        Basic Information
+                      </h2>
+
+                      {/* Agent Name */}
+                      <div className="space-y-1.5">
+                        <label className="text-sm font-normal text-zinc-300 flex items-center justify-between">
+                          <span>Agent Name <span className="text-red-400">*</span></span>
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.name}
+                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                          placeholder="e.g. Sales Assistant"
+                          className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15 transition-all"
+                        />
                       </div>
-                      <p className="text-[11px] text-zinc-400 mt-1">
-                        Supports PDF, DOC, DOCX, TXT, CSV (Max 50MB per file)
+
+                      {/* Description */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-sm font-normal text-zinc-300">
+                          <span>Description</span>
+                          <span className="text-xs text-zinc-500">
+                            {formData.description.length}/500
+                          </span>
+                        </div>
+                        <textarea
+                          rows={3}
+                          maxLength={500}
+                          value={formData.description}
+                          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                          placeholder="Describe what this agent does..."
+                          className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15 transition-all resize-none"
+                        />
+                      </div>
+
+                      {/* Profile Image */}
+                      <div className="space-y-1.5">
+                        <label className="text-sm font-normal text-zinc-300">Profile Image</label>
+                        <div className="flex items-center gap-4 pt-0.5">
+                          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-violet-600 to-purple-500 flex items-center justify-center text-white shadow-lg shadow-purple-900/35 overflow-hidden relative border border-purple-400/30 shrink-0">
+                            {formData.avatar_url ? (
+                              <img
+                                src={formData.avatar_url}
+                                alt="Agent Profile Preview"
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <Bot size={26} />
+                            )}
+                          </div>
+                          <div>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              id="avatar-upload"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  const previewUrl = URL.createObjectURL(file);
+                                  setFormData((prev) => ({ ...prev, avatar_url: previewUrl }));
+
+                                  try {
+                                    const res = await api.uploadFile(file, workspaceId);
+                                    if (res?.url) {
+                                      setFormData((prev) => ({ ...prev, avatar_url: res.url }));
+                                    }
+                                  } catch (err) {
+                                    console.warn("Avatar upload warning, using local preview:", err);
+                                  }
+                                }
+                              }}
+                            />
+                            <div className="flex items-center gap-2">
+                              <label
+                                htmlFor="avatar-upload"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-sm font-normal text-zinc-200 hover:text-white cursor-pointer transition-colors"
+                              >
+                                <Upload size={13} />
+                                <span>{formData.avatar_url ? 'Change Image' : 'Upload Image'}</span>
+                              </label>
+                              {formData.avatar_url && (
+                                <button
+                                  type="button"
+                                  onClick={() => setFormData((prev) => ({ ...prev, avatar_url: '' }))}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/[0.05] hover:bg-red-500/20 border border-white/10 text-sm font-normal text-white/50 hover:text-red-400 transition-colors cursor-pointer"
+                                >
+                                  <Trash2 size={12} />
+                                  <span>Remove</span>
+                                </button>
+                              )}
+                            </div>
+                            <p className="text-xs text-zinc-500 mt-1.5">
+                              Recommended: 256x256 PNG or JPG
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Grid: Language & Tone */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <label className="text-sm font-normal text-zinc-300">Primary Language</label>
+                          <div className="relative">
+                            <select
+                              value={formData.language}
+                              onChange={(e) => setFormData({ ...formData, language: e.target.value })}
+                              className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3.5 pr-9 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15 transition-all appearance-none cursor-pointer"
+                            >
+                              <option value="English (India)" className="bg-[#13192e] text-white">English (India)</option>
+                              <option value="English (US)" className="bg-[#13192e] text-white">English (US)</option>
+                              <option value="English (UK)" className="bg-[#13192e] text-white">English (UK)</option>
+                              <option value="Hindi" className="bg-[#13192e] text-white">Hindi</option>
+                              <option value="Tamil" className="bg-[#13192e] text-white">Tamil</option>
+                              <option value="Spanish" className="bg-[#13192e] text-white">Spanish</option>
+                              <option value="German" className="bg-[#13192e] text-white">German</option>
+                              <option value="French" className="bg-[#13192e] text-white">French</option>
+                            </select>
+                            <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 pointer-events-none" />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-sm font-normal text-zinc-300">Tone of Voice</label>
+                          <div className="relative">
+                            <select
+                              value={formData.tone_of_voice}
+                              onChange={(e) =>
+                                setFormData({
+                                  ...formData,
+                                  tone_of_voice: e.target.value,
+                                  ai_config: { ...formData.ai_config, tone: e.target.value },
+                                })
+                              }
+                              className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3.5 pr-9 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15 transition-all appearance-none cursor-pointer"
+                            >
+                              {TONE_OPTIONS.map((t) => (
+                                <option key={t} value={t} className="bg-[#13192e] text-white">
+                                  {t}
+                                </option>
+                              ))}
+                            </select>
+                            <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 pointer-events-none" />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Grid: Business Name & Website */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <label className="text-sm font-normal text-zinc-300">Business Name</label>
+                          <input
+                            type="text"
+                            value={formData.business_name}
+                            onChange={(e) => setFormData({ ...formData, business_name: e.target.value })}
+                            placeholder="e.g. Acme Corp"
+                            className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15 transition-all"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-sm font-normal text-zinc-300">Website (Optional)</label>
+                          <input
+                            type="url"
+                            value={formData.website_url}
+                            onChange={(e) => setFormData({ ...formData, website_url: e.target.value })}
+                            placeholder="https://www.example.com"
+                            className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15 transition-all"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* ============================================================ */}
+                {/* STEP 2: SELECT CHANNELS */}
+                {/* ============================================================ */}
+                {currentStep === 2 && (
+                  <motion.div
+                    key="step2"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-5"
+                  >
+                    <div>
+                      <h2 className="text-base font-medium text-white tracking-tight">Select Channels</h2>
+                      <p className="text-sm text-white/50 mt-0.5">
+                        Choose the channels where your agent will be active.
                       </p>
                     </div>
 
-                    {/* Content Suggestions Guide */}
-                    <div className="lg:col-span-4 p-5 rounded-2xl bg-[#0c1220]/80 border border-white/[0.08] flex flex-col justify-between space-y-3">
-                      <div>
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="text-xs font-semibold text-white">💡 What to Upload?</span>
-                        </div>
-                        <p className="text-[11px] text-zinc-400 mb-3">
-                          Upload high-quality business material for accurate agent responses:
-                        </p>
-                        <ul className="space-y-2 text-[11px] text-zinc-300">
-                          <li className="flex items-center gap-2">
-                            <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
-                            <span>Product catalogs & pricing sheets</span>
-                          </li>
-                          <li className="flex items-center gap-2">
-                            <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
-                            <span>Service packages & specifications</span>
-                          </li>
-                          <li className="flex items-center gap-2">
-                            <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
-                            <span>Refund, warranty & legal policies</span>
-                          </li>
-                          <li className="flex items-center gap-2">
-                            <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
-                            <span>Brochures, user manuals & guidelines</span>
-                          </li>
-                        </ul>
-                      </div>
-                      <div className="pt-2 border-t border-white/5 text-[10px] text-zinc-500">
-                        Documents are chunked and embedded in Vector DB
-                      </div>
-                    </div>
-                  </div>
+                    {/* Channels 3-column Grid (WhatsApp, Instagram, Twilio) */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {[
+                        {
+                          id: 'whatsapp',
+                          name: 'WhatsApp Business',
+                          description: 'Connect your WhatsApp Business account',
+                          iconBg: 'bg-emerald-500',
+                          icon: (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                            </svg>
+                          ),
+                        },
+                        {
+                          id: 'instagram',
+                          name: 'Instagram',
+                          description: 'Connect your Instagram Business account',
+                          iconBg: 'bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600',
+                          icon: (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                            </svg>
+                          ),
+                        },
+                        {
+                          id: 'twilio',
+                          name: 'Twilio SMS',
+                          description: 'Connect Twilio for SMS & phone messaging',
+                          iconBg: 'bg-red-500',
+                          icon: (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                            </svg>
+                          ),
+                        },
+                      ].map((channel) => {
+                        const backendChannel = channelsData.find((c) => c.id === channel.id);
+                        const isAllowedByPlan = isChannelAllowed(channel.id);
+                        const isConnected = isAllowedByPlan && Boolean(backendChannel?.connected);
+                        const isEnabled = isAllowedByPlan && isConnected && (
+                          formData.channels_config[channel.id]?.enabled !== undefined
+                            ? Boolean(formData.channels_config[channel.id]?.enabled)
+                            : true
+                        );
 
-                  {/* Uploaded Files Section */}
-                  <div className="p-5 rounded-2xl bg-[#0c1220]/80 border border-white/[0.08] space-y-3">
-                    <div className="flex items-center justify-between pb-2 border-b border-white/5">
-                      <h3 className="text-xs font-semibold text-white flex items-center gap-2">
-                        <span>Uploaded Documents</span>
-                        <span className="px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300 text-[10px] font-semibold border border-purple-500/20">
-                          {uploadedDocumentFiles.length}
-                        </span>
-                      </h3>
-                      {uploadedDocumentFiles.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="text-xs text-purple-400 hover:text-purple-300 font-medium cursor-pointer"
-                        >
-                          + Upload More
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="space-y-2">
-                      {uploadedDocumentFiles.length === 0 ? (
-                        <div className="p-8 rounded-xl bg-[#0e1424]/40 border border-dashed border-white/10 text-center space-y-2">
-                          <div className="w-10 h-10 rounded-xl bg-white/5 mx-auto flex items-center justify-center text-zinc-500">
-                            <FileText size={20} />
-                          </div>
-                          <div className="text-xs text-zinc-400 font-medium">No documents uploaded yet</div>
-                          <p className="text-[11px] text-zinc-500 max-w-sm mx-auto">
-                            Upload your documents above to give your agent proprietary domain knowledge.
-                          </p>
-                        </div>
-                      ) : (
-                        uploadedDocumentFiles.map((file) => (
-                          <div
-                            key={file.id}
-                            className="p-3.5 rounded-xl bg-[#0e1424] border border-white/10 flex items-center justify-between gap-4 hover:border-purple-500/30 transition-colors"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-9 h-9 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
-                                <FileText size={17} />
-                              </div>
-                              <div className="truncate">
-                                <div className="text-xs font-medium text-white truncate">{file.name}</div>
-                                <div className="text-[10px] text-zinc-400 mt-0.5">
-                                  {file.size} • {file.time}
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-3 shrink-0">
-                              <span
-                                className={`text-[10px] font-medium px-2.5 py-0.5 rounded-full border ${
-                                  file.status === 'Synced'
-                                    ? 'bg-teal-500/10 text-teal-400 border-teal-500/20'
-                                    : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                                }`}
-                              >
-                                {file.status}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteFile(file)}
-                                className="text-zinc-500 hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-white/5 cursor-pointer"
-                                title="Remove file"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Tab: Website Links */}
-              {knowledgeTab === 'website' && (
-                <div className="space-y-6">
-                  <div className="p-5 rounded-2xl bg-[#0c1220]/80 border border-white/[0.08] space-y-3">
-                    <h3 className="text-xs font-semibold text-white">Sync Website URL</h3>
-                    <div className="flex gap-2">
-                      <input
-                        type="url"
-                        placeholder="https://yourwebsite.com/faq"
-                        value={newWebsiteUrl}
-                        onChange={(e) => setNewWebsiteUrl(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            handleAddWebsiteUrl();
-                          }
-                        }}
-                        className="flex-1 bg-[#121927] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500/50"
-                      />
-                      <button
-                        type="button"
-                        disabled={isKnowledgeBusy || !newWebsiteUrl.trim()}
-                        onClick={handleAddWebsiteUrl}
-                        className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 shadow-md shadow-purple-900/30"
-                      >
-                        {isKnowledgeBusy ? <Loader2 size={13} className="animate-spin" /> : null}
-                        <span>+ Add URL</span>
-                      </button>
-                    </div>
-                    <p className="text-[11px] text-zinc-400">
-                      The agent will periodically crawl and index information on this website into this agent&apos;s private collection in Vector DB.
-                    </p>
-                  </div>
-
-                  {/* Synced Website URLs List */}
-                  <div className="p-5 rounded-2xl bg-[#0c1220]/80 border border-white/[0.08] space-y-3">
-                    <div className="flex items-center justify-between pb-2 border-b border-white/5">
-                      <h3 className="text-xs font-semibold text-white flex items-center gap-2">
-                        <span>Synced Website URLs</span>
-                        <span className="px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300 text-[10px] font-semibold border border-purple-500/20">
-                          {websiteUrlsList.length}
-                        </span>
-                      </h3>
-                    </div>
-
-                    <div className="space-y-2">
-                      {websiteUrlsList.length === 0 ? (
-                        <div className="p-8 rounded-xl bg-[#0e1424]/40 border border-dashed border-white/10 text-center space-y-2">
-                          <div className="w-10 h-10 rounded-xl bg-white/5 mx-auto flex items-center justify-center text-zinc-500">
-                            <Globe size={20} />
-                          </div>
-                          <div className="text-xs text-zinc-400 font-medium">No website URLs added yet</div>
-                          <p className="text-[11px] text-zinc-500 max-w-sm mx-auto">
-                            Enter a URL above and click &quot;+ Add URL&quot; to index your website or documentation pages.
-                          </p>
-                        </div>
-                      ) : (
-                        websiteUrlsList.map((urlItem) => (
-                          <div
-                            key={urlItem.id}
-                            className="p-3.5 rounded-xl bg-[#0e1424] border border-white/10 flex items-center justify-between gap-4 hover:border-purple-500/30 transition-colors"
-                          >
-                            <div className="flex items-center gap-3 min-w-0 flex-1">
-                              <div className="w-9 h-9 rounded-lg bg-sky-500/10 flex items-center justify-center text-sky-400 shrink-0 border border-sky-500/20">
-                                <Globe size={16} />
-                              </div>
-                              <div className="truncate flex-1 min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-xs font-medium text-white truncate">{urlItem.url}</span>
-                                  <a
-                                    href={urlItem.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-zinc-400 hover:text-white transition-colors shrink-0"
-                                    title="Open link"
-                                  >
-                                    <ExternalLink size={12} />
-                                  </a>
-                                </div>
-                                <div className="text-[10px] text-zinc-400 mt-0.5">
-                                  {urlItem.time}
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-3 shrink-0">
-                              <span
-                                className={`text-[10px] font-medium px-2.5 py-0.5 rounded-full border ${
-                                  urlItem.status === 'Synced' || urlItem.status === 'Indexed'
-                                    ? 'bg-teal-500/10 text-teal-400 border-teal-500/20'
-                                    : urlItem.status === 'Syncing' || urlItem.status === 'Indexing'
-                                    ? 'bg-purple-500/10 text-purple-400 border-purple-500/20 animate-pulse'
-                                    : urlItem.status === 'Error'
-                                    ? 'bg-red-500/10 text-red-400 border-red-500/20'
-                                    : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                                }`}
-                              >
-                                {urlItem.status}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteWebsiteUrl(urlItem.url, urlItem.entry_id || urlItem.id)}
-                                className="text-zinc-500 hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-white/5 cursor-pointer"
-                                title="Remove URL"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Tab: FAQs */}
-              {knowledgeTab === 'faq' && (
-                <div className="space-y-6">
-                  <div className="p-5 rounded-2xl bg-[#0c1220]/80 border border-white/[0.08] space-y-3">
-                    <div className="flex items-center justify-between pb-2 border-b border-white/5">
-                      <div>
-                        <h3 className="text-xs font-semibold text-white flex items-center gap-2">
-                          <span>Custom FAQs</span>
-                          <span className="px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300 text-[10px] font-semibold border border-purple-500/20">
-                            {formData.knowledge_config.faqs.length}
-                          </span>
-                        </h3>
-                        <p className="text-[11px] text-zinc-400 mt-0.5">
-                          Provide exact questions and answers for direct matching during customer chats.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowAddFaqModal(true)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-md shadow-purple-900/30 cursor-pointer"
-                      >
-                        <Plus size={14} />
-                        <span>Add FAQ</span>
-                      </button>
-                    </div>
-
-                    <div className="space-y-2.5">
-                      {formData.knowledge_config.faqs.length === 0 ? (
-                        <div className="p-8 rounded-xl bg-[#0e1424]/40 border border-dashed border-white/10 text-center space-y-2">
-                          <div className="w-10 h-10 rounded-xl bg-white/5 mx-auto flex items-center justify-center text-zinc-500">
-                            <FileText size={20} />
-                          </div>
-                          <div className="text-xs text-zinc-400 font-medium">No custom FAQs added yet</div>
-                          <p className="text-[11px] text-zinc-500 max-w-sm mx-auto">
-                            Click &quot;+ Add FAQ&quot; above to provide direct answers for common customer questions.
-                          </p>
-                        </div>
-                      ) : (
-                        formData.knowledge_config.faqs.map((faq) => (
-                          <div
-                            key={faq.id}
-                            className="p-4 rounded-xl bg-[#0e1424] border border-white/10 flex items-start justify-between gap-4 hover:border-purple-500/30 transition-colors"
-                          >
-                            <div className="space-y-1">
-                              <div className="text-xs font-semibold text-white flex items-center gap-2">
-                                <span className="text-purple-400 font-bold">Q:</span>
-                                <span>{faq.question}</span>
-                              </div>
-                              <div className="text-xs text-zinc-400 pl-4">
-                                <span className="text-emerald-400 font-bold mr-1">A:</span>
-                                {faq.answer}
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteFaq(faq)}
-                              className="text-zinc-500 hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-white/5 cursor-pointer shrink-0"
-                              title="Delete FAQ"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Footer: Vector DB Isolation Info (Subtle & Professional) */}
-              <div className="p-4 rounded-xl bg-[#080d16] border border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-zinc-400">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-6 h-6 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400 shrink-0">
-                    <Database size={13} />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-zinc-300 font-medium">Vector DB Collection:</span>
-                    <span className="text-purple-300 text-[11px] bg-black/40 px-2 py-0.5 rounded border border-purple-500/20">
-                      {formData.knowledge_config.collection || 'agent_collection'}
-                    </span>
-                    <span className="text-zinc-500 text-[11px] hidden sm:inline">• Chunks are partitioned under this tag</span>
-                  </div>
-                </div>
-                <span className="text-[10px] text-zinc-500">Auto-managed vector isolation</span>
-              </div>
-
-              {/* Bottom Actions Bar */}
-              <div className="flex items-center justify-between pt-4 border-t border-white/[0.08]">
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-white/10 text-xs font-medium text-zinc-300 hover:bg-white/5 transition-colors cursor-pointer"
-                >
-                  <ArrowLeft size={14} />
-                  <span>Back</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white text-xs font-semibold shadow-lg shadow-purple-900/30 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-                >
-                  <span>Continue</span>
-                  <ArrowRight size={14} />
-                </button>
-              </div>
-            </motion.div>
-          )}
-
-          {/* SCREEN 6 — STEP 5: REVIEW & CREATE */}
-          {/* ============================================================ */}
-          {currentStep === 5 && (
-            <motion.div
-              key="step5"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-6"
-            >
-              <div>
-                <h2 className="text-base font-bold text-white tracking-tight">Review & Create</h2>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  Review your configuration before creating your agent.
-                </p>
-              </div>
-
-              {/* Review Sections Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* 1. Agent Summary */}
-                <div className="p-5 rounded-2xl bg-[#0c1220]/80 border border-white/[0.08] space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-white/5">
-                    <h3 className="text-xs font-semibold text-white uppercase tracking-wider">
-                      Agent Summary
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => jumpToStep(1)}
-                      className="text-xs text-purple-400 hover:text-purple-300 font-medium cursor-pointer"
-                    >
-                      Edit
-                    </button>
-                  </div>
-                  <div className="space-y-1.5 text-xs">
-                    <div className="flex justify-between items-center py-0.5">
-                      <span className="text-zinc-400">Profile Image</span>
-                      <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-violet-600 to-purple-600 flex items-center justify-center text-white shadow-sm overflow-hidden border border-purple-400/30">
-                        {formData.avatar_url ? (
-                          <img src={formData.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
-                        ) : (
-                          <Bot size={16} />
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Name</span>
-                      <span className="font-semibold text-white">{formData.name}</span>
-                    </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Type</span>
-                      <span className="text-zinc-200 capitalize">
-                        {formData.agent_type.replace('_', ' ')}
-                      </span>
-                    </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Description</span>
-                      <span className="text-zinc-300 text-right max-w-[240px] truncate">
-                        {formData.description}
-                      </span>
-                    </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Language</span>
-                      <span className="text-zinc-200">{formData.language}</span>
-                    </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Tone</span>
-                      <span className="text-zinc-200">{formData.tone_of_voice}</span>
-                    </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Business</span>
-                      <span className="text-zinc-200">{formData.business_name}</span>
-                    </div>
-                    {formData.website_url && (
-                      <div className="flex justify-between py-0.5">
-                        <span className="text-zinc-400">Website</span>
-                        <span className="text-purple-300 truncate max-w-[200px]">
-                          {formData.website_url}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* 2. Channels & Settings */}
-                <div className="p-5 rounded-2xl bg-[#0c1220]/80 border border-white/[0.08] space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-white/5">
-                    <h3 className="text-xs font-semibold text-white uppercase tracking-wider">
-                      Selected Channels & Settings
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => jumpToStep(2)}
-                      className="text-xs text-purple-400 hover:text-purple-300 font-medium cursor-pointer"
-                    >
-                      Edit
-                    </button>
-                  </div>
-                  <div className="space-y-2">
-                    {Object.entries(formData.channels_config)
-                      .filter(([, v]) => v?.enabled)
-                      .map(([k]) => {
-                        const channelLabel = k === 'whatsapp' ? 'WhatsApp Business' : k === 'instagram' ? 'Instagram' : k === 'twilio' ? 'Twilio SMS' : k;
-                        const channelTone = formData.channel_settings?.channel_specific_tone
-                          ? (formData.channel_settings?.channel_tones?.[k] || formData.tone_of_voice)
-                          : formData.tone_of_voice;
                         return (
                           <div
-                            key={k}
-                            className="flex items-center justify-between p-2.5 rounded-xl bg-[#121927] text-xs"
+                            key={channel.id}
+                            className={`p-4 rounded-2xl bg-[#0e1324]/90 border transition-all flex flex-col justify-between gap-4 ${
+                              !isAllowedByPlan
+                                ? 'opacity-75 border-amber-500/20'
+                                : isEnabled
+                                ? 'border-purple-500/35 shadow-[0_8px_24px_-12px_rgba(147,51,234,0.3)]'
+                                : 'border-white/[0.08] hover:border-white/15'
+                            }`}
                           >
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium text-white">{channelLabel}</span>
-                              <span className="text-[10px] text-purple-300/80 font-normal">• Tone: {channelTone}</span>
+                            <div className="flex items-start gap-3">
+                              <div
+                                className={`w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 shadow-md ${channel.iconBg}`}
+                              >
+                                {channel.icon}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <h3 className="text-sm font-medium text-white">{channel.name}</h3>
+                                <p className="text-xs text-white/50 mt-0.5 line-clamp-2 leading-snug">{channel.description}</p>
+                                <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                                  {!isAllowedByPlan ? (
+                                    <span className="inline-flex items-center gap-1 text-xs font-normal px-2 py-0.5 rounded-full border bg-amber-500/10 text-amber-400 border-amber-500/20">
+                                      <Lock size={10} />
+                                      <span>Not in {planName} plan</span>
+                                    </span>
+                                  ) : (
+                                    <span
+                                      className={`inline-flex items-center gap-1.5 text-xs font-normal px-2 py-0.5 rounded-full border ${
+                                        isConnected
+                                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                          : 'bg-zinc-500/10 text-white/50 border-zinc-500/20'
+                                      }`}
+                                    >
+                                      <span
+                                        className={`w-1.5 h-1.5 rounded-full ${
+                                          isConnected ? 'bg-emerald-400' : 'bg-zinc-500'
+                                        }`}
+                                      />
+                                      <span>{isConnected ? 'Connected' : 'Not Connected'}</span>
+                                    </span>
+                                  )}
+                                  {!isAllowedByPlan ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => router.push('/billing/payment')}
+                                      className="text-xs text-amber-400 hover:text-amber-300 font-medium underline cursor-pointer"
+                                    >
+                                      Upgrade →
+                                    </button>
+                                  ) : !isConnected && (
+                                    <button
+                                      type="button"
+                                      onClick={() => router.push('/user/admin/channels')}
+                                      className="text-xs text-purple-400 hover:text-purple-300 font-normal underline cursor-pointer"
+                                    >
+                                      Connect →
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                            <span className="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                              Enabled
-                            </span>
+
+                            {/* Toggle Switch */}
+                            <div className="flex items-center justify-between pt-3 border-t border-white/[0.06]">
+                              <span className="text-xs text-white/50 font-normal">Enable on Agent</span>
+                              <WizardToggle
+                                checked={isEnabled}
+                                disabled={!isAllowedByPlan}
+                                onClick={() => {
+                                  if (!isAllowedByPlan) {
+                                    setErrorMessage(`${channel.name} channel is not included in your ${planName?.toUpperCase()} plan. Please upgrade your plan.`);
+                                    return;
+                                  }
+                                  if (!isConnected) {
+                                    setErrorMessage(`Please connect ${channel.name} in Growth > Channels before enabling it.`);
+                                    return;
+                                  }
+                                  setErrorMessage('');
+                                  setFormData((prev) => {
+                                    const currentEnabled = isEnabled;
+                                    const nextEnabled = !currentEnabled;
+                                    return {
+                                      ...prev,
+                                      channels_config: {
+                                        ...prev.channels_config,
+                                        [channel.id]: {
+                                          ...prev.channels_config[channel.id],
+                                          enabled: nextEnabled,
+                                          user_disabled: !nextEnabled,
+                                        },
+                                      },
+                                    };
+                                  });
+                                }}
+                              />
+                            </div>
                           </div>
                         );
                       })}
-                  </div>
-                  <div className="pt-2 border-t border-white/5 grid grid-cols-2 gap-2 text-[11px] text-zinc-400">
-                    <div>Auto Reply: <span className="text-white font-medium">{formData.channel_settings?.auto_reply ? 'Enabled' : 'Disabled'}</span></div>
-                    <div>CRM Sync: <span className="text-white font-medium">{formData.channel_settings?.sync_crm ? 'Enabled' : 'Disabled'}</span></div>
-                  </div>
-                </div>
+                    </div>
 
-                {/* 3. AI Configuration */}
-                <div className="p-5 rounded-2xl bg-[#0c1220]/80 border border-white/[0.08] space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-white/5">
-                    <h3 className="text-xs font-semibold text-white uppercase tracking-wider">
-                      AI Configuration
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => jumpToStep(3)}
-                      className="text-xs text-purple-400 hover:text-purple-300 font-medium cursor-pointer"
-                    >
-                      Edit
-                    </button>
-                  </div>
-                  <div className="space-y-1.5 text-xs">
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Model Provider</span>
-                      <span className="text-white capitalize">{formData.ai_config.provider}</span>
+                    {/* Channel Settings Section */}
+                    <div className="rounded-2xl bg-[#0e1324]/90 border border-white/[0.08] p-5 space-y-4">
+                      <h3 className="text-xs font-medium text-zinc-300 tracking-wider uppercase">
+                        Channel Settings
+                      </h3>
+
+                      <div className="space-y-3.5">
+                        {[
+                          {
+                            key: 'auto_reply',
+                            title: 'Auto reply on all channels',
+                            description: 'Automatically respond to new messages as soon as they arrive on WhatsApp, Instagram, and Twilio.',
+                          },
+                          {
+                            key: 'sync_crm',
+                            title: 'Sync all conversations to CRM',
+                            description: 'Save all customer inquiries, messages, and captured leads directly into CRM.',
+                          },
+                          {
+                            key: 'channel_specific_tone',
+                            title: 'Use channel specific tone',
+                            description: 'Customize different tone presets individually for WhatsApp, Instagram, and Twilio.',
+                          },
+                        ].map((setting) => {
+                          const isChecked = Boolean(formData.channel_settings[setting.key]);
+                          return (
+                            <div key={setting.key} className="flex items-center justify-between gap-4 py-0.5">
+                              <div>
+                                <div className="text-sm font-medium text-white">{setting.title}</div>
+                                <div className="text-xs text-white/50 mt-0.5">{setting.description}</div>
+                              </div>
+                              <WizardToggle
+                                checked={isChecked}
+                                onClick={() => {
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    channel_settings: {
+                                      ...prev.channel_settings,
+                                      [setting.key]: !isChecked,
+                                    },
+                                  }));
+                                }}
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Per-Channel Tone Selection Accordion (visible when channel_specific_tone is true) */}
+                      <AnimatePresence>
+                        {formData.channel_settings?.channel_specific_tone && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="overflow-hidden pt-3 border-t border-white/[0.06]"
+                          >
+                            <div className="p-4 rounded-xl bg-[#12182d]/90 border border-purple-500/25 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-purple-300 uppercase tracking-wider">
+                                  Channel Tone Customization
+                                </span>
+                                <span className="text-xs text-white/50">
+                                  Customizes the agent&apos;s communication tone per channel
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-0.5">
+                                {[
+                                  { id: 'whatsapp', label: 'WhatsApp Tone', dot: 'bg-emerald-500', fallback: 'Friendly & Professional' },
+                                  { id: 'instagram', label: 'Instagram Tone', dot: 'bg-pink-500', fallback: 'Casual & Conversational' },
+                                  { id: 'twilio', label: 'Twilio SMS Tone', dot: 'bg-red-500', fallback: 'Concise & Direct' },
+                                ].map((ch) => (
+                                  <div key={ch.id} className="space-y-1.5">
+                                    <label className="text-xs font-normal text-zinc-300 flex items-center gap-1.5">
+                                      <span className={`w-2 h-2 rounded-full ${ch.dot}`} />
+                                      {ch.label}
+                                    </label>
+                                    <div className="relative">
+                                      <select
+                                        value={formData.channel_settings?.channel_tones?.[ch.id] || ch.fallback}
+                                        onChange={(e) =>
+                                          setFormData((prev) => ({
+                                            ...prev,
+                                            channel_settings: {
+                                              ...prev.channel_settings,
+                                              channel_tones: {
+                                                ...prev.channel_settings.channel_tones,
+                                                [ch.id]: e.target.value,
+                                              },
+                                            },
+                                          }))
+                                        }
+                                        className="w-full h-9 px-3 pr-8 rounded-xl bg-[#0b1020] border border-white/10 text-sm text-white focus:outline-none focus:border-purple-500/60 transition-colors appearance-none cursor-pointer"
+                                      >
+                                        {TONE_OPTIONS.map((t) => (
+                                          <option key={t} value={t} className="bg-[#0b1020] text-white">
+                                            {t}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/50 pointer-events-none" />
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Model</span>
-                      <span className="text-purple-300">{formData.ai_config.model}</span>
+                  </motion.div>
+                )}
+
+                {/* ============================================================ */}
+                {/* STEP 3: AI CONFIGURATION */}
+                {/* ============================================================ */}
+                {currentStep === 3 && (
+                  <motion.div
+                    key="step3"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h2 className="text-base font-medium text-white tracking-tight">AI Model Configuration</h2>
+                        <p className="text-sm text-white/50 mt-0.5">
+                          Choose the AI model and fine-tune parameters for your agent.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleResetAIConfig}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-sm font-normal text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                      >
+                        <RotateCcw size={12} />
+                        <span>Reset to Default</span>
+                      </button>
                     </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Temperature</span>
-                      <span className="text-zinc-200">{formData.ai_config.temperature}</span>
+
+                    {/* Model Provider Chips & Model Selector */}
+                    {(() => {
+                      const defaultProvidersList = [
+                        { provider: 'google', displayName: 'Google', hasPlatformKey: false, models: [] },
+                        { provider: 'groq', displayName: 'Groq', hasPlatformKey: false, models: [] },
+                      ];
+                      const activeProvidersList = (providersData.length > 0 ? providersData : defaultProvidersList)
+                        .filter((p) => p.provider === 'google' || p.provider === 'groq');
+                      const currentProviderObj = activeProvidersList.find((p) => p.provider === formData.ai_config.provider) || activeProvidersList[0];
+                      const availableModels = currentProviderObj?.models || [];
+                      const isAvailable = Boolean(currentProviderObj?.hasPlatformKey && availableModels.length > 0);
+                      const currentModelObj = availableModels.find((m) => m.id === formData.ai_config.model) || availableModels[0] || {
+                        id: formData.ai_config.model || '',
+                        name: formData.ai_config.model || (isAvailable ? 'No model selected' : 'Not available'),
+                        description: isAvailable
+                          ? 'AI model configured for this agent.'
+                          : 'This provider is currently unavailable. Please contact administrator.',
+                        contextWindow: 128000,
+                        maxTokensLimit: 4096,
+                        supportsTools: true,
+                        supportsStructuredOutput: true,
+                        isRecommended: false
+                      };
+
+                      return (
+                        <div className="space-y-4">
+                          <div className="space-y-2.5">
+                            <div className="flex items-center justify-between">
+                              <label className="text-sm font-normal text-zinc-300">Model Provider</label>
+                              <span className="text-xs text-white/50">
+                                {activeProvidersList.length} providers available
+                              </span>
+                            </div>
+
+                            {/* Provider Chips */}
+                            <div className="flex flex-wrap gap-2.5">
+                              {activeProvidersList.map((p) => {
+                                const isSelected = formData.ai_config.provider === p.provider;
+                                const hasLiveModels = Boolean(p.hasPlatformKey && p.models && p.models.length > 0);
+                                return (
+                                  <button
+                                    key={p.provider}
+                                    type="button"
+                                    onClick={() => {
+                                      const fallback = p.models?.[0]?.id || '';
+                                      setFormData((prev) => ({
+                                        ...prev,
+                                        ai_config: { ...prev.ai_config, provider: p.provider, model: fallback },
+                                      }));
+                                    }}
+                                    className={`px-4 py-2 rounded-xl text-sm font-medium transition-all border cursor-pointer flex items-center gap-2 ${
+                                      isSelected
+                                        ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white border-purple-400/60 shadow-lg shadow-purple-900/35'
+                                        : 'bg-[#12182d] text-white/50 border-white/10 hover:text-white hover:border-white/20'
+                                    }`}
+                                  >
+                                    <span>{p.displayName || p.provider}</span>
+                                    {hasLiveModels ? (
+                                      <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" title="Available on platform" />
+                                    ) : (
+                                      <span className="w-2 h-2 rounded-full bg-rose-400/80" title="Not available - contact administrator" />
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            {/* Status Banner when Provider is NOT configured on platform */}
+                            {!isAvailable && (
+                              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-sm text-amber-200 flex items-start gap-3">
+                                <AlertCircle size={16} className="text-amber-400 shrink-0 mt-0.5" />
+                                <div className="space-y-1">
+                                  <div className="font-medium text-amber-300">
+                                    {currentProviderObj?.displayName} is currently not available
+                                  </div>
+                                  <p className="text-xs text-amber-200/80 leading-relaxed">
+                                    This provider is currently unavailable. Please contact administrator or select an active provider above.
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Model Selection & Description Box */}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between">
+                                <label className="text-sm font-normal text-zinc-300">Model</label>
+                                {isAvailable && currentModelObj.isRecommended && (
+                                  <span className="text-xs text-emerald-400 font-normal">✓ Recommended</span>
+                                )}
+                              </div>
+
+                              {isAvailable ? (
+                                <div className="relative">
+                                  <select
+                                    value={formData.ai_config.model}
+                                    onChange={(e) => {
+                                      const selectedId = e.target.value;
+                                      const modelObj = availableModels.find((m) => m.id === selectedId);
+                                      setFormData({
+                                        ...formData,
+                                        ai_config: {
+                                          ...formData.ai_config,
+                                          model: selectedId,
+                                          max_tokens: Math.min(formData.ai_config.max_tokens, modelObj?.maxTokensLimit || 4096)
+                                        },
+                                      });
+                                    }}
+                                    className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3.5 pr-9 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15 cursor-pointer appearance-none"
+                                  >
+                                    {availableModels.map((m) => (
+                                      <option key={m.id} value={m.id} className="bg-[#13192e] text-white">
+                                        {m.name || m.id} {m.isRecommended ? '— Recommended' : ''}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 pointer-events-none" />
+                                </div>
+                              ) : (
+                                <div className="p-2.5 rounded-xl bg-[#13192e]/60 border border-dashed border-zinc-700 text-white/50 text-sm flex items-center justify-between">
+                                  <span className="italic">Not available — Contact administrator</span>
+                                  <span className="text-xs px-2 py-0.5 rounded bg-zinc-800 text-white/50">Disabled</span>
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="p-3.5 rounded-xl bg-[#12182d] border border-white/[0.08] flex flex-col justify-center">
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="text-xs font-medium text-purple-300">Model Description</span>
+                                <span className="text-xs text-white/50 capitalize">{currentProviderObj?.displayName || formData.ai_config.provider}</span>
+                              </div>
+                              <p className="text-xs text-white/50 leading-relaxed">
+                                {isAvailable
+                                  ? (currentModelObj.description || 'Configured AI model for reasoning, conversation, and knowledge retrieval.')
+                                  : 'This provider is currently unavailable. Please contact administrator.'}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Generation Parameters */}
+                    <div className="rounded-2xl bg-[#0e1324]/90 border border-white/[0.08] p-5 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-medium text-zinc-200 tracking-wider uppercase">
+                          Generation Parameters
+                        </h3>
+                        <span className="text-xs text-white/50 bg-white/[0.04] px-2.5 py-0.5 rounded-full border border-white/[0.06]">
+                          Fine-tune AI responses
+                        </span>
+                      </div>
+
+                      <div className="space-y-4">
+                        {/* Temperature */}
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-sm font-normal">
+                            <div className="flex items-center gap-2">
+                              <span className="text-zinc-200">Temperature</span>
+                              <span className="text-xs bg-purple-500/15 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-md font-normal">
+                                Recommended: 0.3
+                              </span>
+                            </div>
+                            <span className="text-purple-300 font-medium tabular-nums">{formData.ai_config.temperature}</span>
+                          </div>
+                          <WizardRangeSlider
+                            min={0.0}
+                            max={1.0}
+                            step={0.05}
+                            value={formData.ai_config.temperature}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                ai_config: { ...formData.ai_config, temperature: parseFloat(e.target.value) },
+                              })
+                            }
+                          />
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/50">
+                            <span>↓ Decrease (0.0): Strict, factual & deterministic</span>
+                            <span>↑ Increase (1.0): Creative & varied (higher hallucination risk)</span>
+                          </div>
+                        </div>
+
+                        {/* Max Tokens */}
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-sm font-normal">
+                            <div className="flex items-center gap-2">
+                              <span className="text-zinc-200">Max Tokens</span>
+                              <span className="text-xs bg-white/[0.06] text-white/50 border border-white/[0.08] px-2 py-0.5 rounded-md font-normal">
+                                Default: 1024
+                              </span>
+                            </div>
+                            <span className="text-purple-300 font-medium tabular-nums">{formData.ai_config.max_tokens}</span>
+                          </div>
+                          <WizardRangeSlider
+                            min={128}
+                            max={4096}
+                            step={64}
+                            value={formData.ai_config.max_tokens}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                ai_config: { ...formData.ai_config, max_tokens: parseInt(e.target.value, 10) },
+                              })
+                            }
+                          />
+                          <div className="text-xs text-zinc-500">
+                            Maximum length of the response (128 - 4,096 tokens)
+                          </div>
+                        </div>
+
+                        {/* Top P, Frequency & Presence Penalty */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                          {/* Top P */}
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[13px]">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-zinc-300 font-normal">Top P</span>
+                                <span className="text-[11px] bg-purple-500/15 text-purple-300 border border-purple-500/30 px-1.5 py-0.5 rounded font-normal">
+                                  Rec: 1.0
+                                </span>
+                              </div>
+                              <span className="text-purple-300 tabular-nums">{formData.ai_config.top_p}</span>
+                            </div>
+                            <input
+                              type="number"
+                              step={0.05}
+                              min={0.1}
+                              max={1.0}
+                              value={Number.isNaN(formData.ai_config.top_p) ? '' : formData.ai_config.top_p}
+                              onChange={(e) => {
+                                const parsed = parseFloat(e.target.value);
+                                setFormData({
+                                  ...formData,
+                                  ai_config: { ...formData.ai_config, top_p: Number.isNaN(parsed) ? 1.0 : parsed },
+                                });
+                              }}
+                              className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-purple-500/60"
+                            />
+                            <p className="text-xs text-white/50 leading-snug">
+                              <span className="text-zinc-300">↓ Decrease:</span> Focused vocabulary<br />
+                              <span className="text-zinc-300">↑ Increase:</span> Broader word pool
+                            </p>
+                          </div>
+
+                          {/* Frequency Penalty */}
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[13px]">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-zinc-300 font-normal">Frequency Penalty</span>
+                                <span className="text-[11px] bg-purple-500/15 text-purple-300 border border-purple-500/30 px-1.5 py-0.5 rounded font-normal">
+                                  Rec: 0.0
+                                </span>
+                              </div>
+                              <span className="text-purple-300 tabular-nums">{formData.ai_config.frequency_penalty}</span>
+                            </div>
+                            <input
+                              type="number"
+                              step={0.1}
+                              min={-2.0}
+                              max={2.0}
+                              value={Number.isNaN(formData.ai_config.frequency_penalty) ? '' : formData.ai_config.frequency_penalty}
+                              onChange={(e) => {
+                                const parsed = parseFloat(e.target.value);
+                                setFormData({
+                                  ...formData,
+                                  ai_config: { ...formData.ai_config, frequency_penalty: Number.isNaN(parsed) ? 0.0 : parsed },
+                                });
+                              }}
+                              className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-purple-500/60"
+                            />
+                            <p className="text-xs text-white/50 leading-snug">
+                              <span className="text-zinc-300">↑ Increase:</span> Reduces word repetition<br />
+                              <span className="text-zinc-300">↓ Decrease:</span> Allows repetition
+                            </p>
+                          </div>
+
+                          {/* Presence Penalty */}
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[13px]">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-zinc-300 font-normal">Presence Penalty</span>
+                                <span className="text-[11px] bg-purple-500/15 text-purple-300 border border-purple-500/30 px-1.5 py-0.5 rounded font-normal">
+                                  Rec: 0.0
+                                </span>
+                              </div>
+                              <span className="text-purple-300 tabular-nums">{formData.ai_config.presence_penalty}</span>
+                            </div>
+                            <input
+                              type="number"
+                              step={0.1}
+                              min={-2.0}
+                              max={2.0}
+                              value={Number.isNaN(formData.ai_config.presence_penalty) ? '' : formData.ai_config.presence_penalty}
+                              onChange={(e) => {
+                                const parsed = parseFloat(e.target.value);
+                                setFormData({
+                                  ...formData,
+                                  ai_config: { ...formData.ai_config, presence_penalty: Number.isNaN(parsed) ? 0.0 : parsed },
+                                });
+                              }}
+                              className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-purple-500/60"
+                            />
+                            <p className="text-xs text-white/50 leading-snug">
+                              <span className="text-white/70">↑ Increase:</span> Introduces new topics<br />
+                              <span className="text-white/70">↓ Decrease:</span> Stays on current topic
+                            </p>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Max Tokens</span>
-                      <span className="text-zinc-200">{formData.ai_config.max_tokens}</span>
+
+                    {/* Response Settings */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-sm font-normal text-zinc-300">Response Format</label>
+                        <div className="relative">
+                          <select
+                            value={formData.ai_config.response_format}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                ai_config: { ...formData.ai_config, response_format: e.target.value },
+                              })
+                            }
+                            className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3.5 pr-9 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500/60 appearance-none cursor-pointer"
+                          >
+                            <option value="markdown" className="bg-[#13192e] text-white">Markdown (Rich text)</option>
+                            <option value="plain_text" className="bg-[#13192e] text-white">Plain text</option>
+                            <option value="json" className="bg-[#13192e] text-white">Structured JSON</option>
+                          </select>
+                          <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 pointer-events-none" />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-sm font-normal text-zinc-300">Max Response Time</label>
+                        <div className="relative">
+                          <select
+                            value={formData.ai_config.max_response_time}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                ai_config: { ...formData.ai_config, max_response_time: e.target.value },
+                              })
+                            }
+                            className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3.5 pr-9 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500/60 appearance-none cursor-pointer"
+                          >
+                            <option value="normal" className="bg-[#13192e] text-white">Normal (5–10 seconds)</option>
+                            <option value="fast" className="bg-[#13192e] text-white">Fast (&lt;5 seconds)</option>
+                            <option value="relaxed" className="bg-[#13192e] text-white">Relaxed (10–30 seconds)</option>
+                          </select>
+                          <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 pointer-events-none" />
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Top P</span>
-                      <span className="text-zinc-200">{formData.ai_config.top_p}</span>
+
+                    {/* System Prompt Customizer (Required) */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-sm font-normal text-zinc-300">
+                          Custom System Prompt <span className="text-purple-400 font-medium">* (Required)</span>
+                        </label>
+                        <span className="text-xs text-zinc-500">
+                          {formData.ai_config.system_prompt?.length || 0} characters
+                        </span>
+                      </div>
+                      <textarea
+                        rows={4}
+                        value={formData.ai_config.system_prompt}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            ai_config: { ...formData.ai_config, system_prompt: e.target.value },
+                          })
+                        }
+                        placeholder={`You are ${formData.name || 'a helpful AI assistant'}, representing ${formData.business_name || 'our company'}. Respond politely and accurately...`}
+                        className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/15 resize-y leading-relaxed"
+                      />
+                      <div className="text-xs text-zinc-500">
+                        Define greeting style, qualification questions, and escalation policies.
+                      </div>
                     </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Tone</span>
-                      <span className="text-purple-300 font-medium">{formData.tone_of_voice}</span>
+
+                    {/* Razorpay Payment Links Tooling Toggle */}
+                    <div className="p-4 rounded-xl bg-[#0e1324]/90 border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-medium text-white">
+                            Allow AI to send Razorpay Payment Links
+                          </span>
+                          {!razorpayConnected && (
+                            <span
+                              title="Connect Razorpay in Channels first"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-normal bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                            >
+                              <Lock size={10} /> Connect Razorpay first
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-white/50">
+                          {razorpayConnected
+                            ? 'When enabled, the AI can generate payment links using your connected Razorpay account for verified KB/prompt prices.'
+                            : 'Connect your Razorpay keys in Channels → Integrations first to enable AI payment link generation.'}
+                        </p>
+                        {!razorpayConnected && (
+                          <Link
+                            href="/user/admin/channels"
+                            className="inline-flex items-center gap-1 text-xs text-sky-400 hover:text-sky-300 font-normal"
+                          >
+                            Go to Channels <ExternalLink size={11} />
+                          </Link>
+                        )}
+                      </div>
+
+                      <WizardToggle
+                        size="sm"
+                        activeClass="bg-sky-500"
+                        disabled={!razorpayConnected}
+                        checked={razorpayConnected && formData.enable_razorpay_links}
+                        title={!razorpayConnected ? 'Connect Razorpay in Settings/Channels first' : 'Toggle AI Razorpay payment links'}
+                        onClick={() => {
+                          if (!razorpayConnected) return;
+                          setFormData((prev) => ({
+                            ...prev,
+                            enable_razorpay_links: !prev.enable_razorpay_links,
+                          }));
+                        }}
+                      />
                     </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Format</span>
-                      <span className="text-zinc-200 capitalize">{formData.ai_config.response_format}</span>
+                  </motion.div>
+                )}
+
+                {/* ============================================================ */}
+                {/* STEP 4: KNOWLEDGE BASE */}
+                {/* ============================================================ */}
+                {currentStep === 4 && (
+                  <motion.div
+                    key="step4"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-5"
+                  >
+                    {/* Top Header Card with Global Toggles */}
+                    <div className="p-4 sm:p-5 rounded-2xl bg-[#0e1324]/90 border border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/25 flex items-center justify-center text-purple-400 shrink-0">
+                          <Database size={17} />
+                        </div>
+                        <div>
+                          <h2 className="text-base font-medium text-white tracking-tight">Knowledge Base</h2>
+                          <p className="text-xs text-white/50">
+                            Equip your agent with company documents, live website data, and custom answers.
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Global Knowledge Toggles */}
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-[#13192e] border border-white/[0.07]">
+                          <span className="text-xs font-normal text-zinc-200">Use Knowledge Base</span>
+                          <WizardToggle
+                            size="sm"
+                            checked={formData.knowledge_config.settings.use_knowledge_base}
+                            onClick={() => {
+                              const isChecked = formData.knowledge_config.settings.use_knowledge_base;
+                              setFormData((prev) => ({
+                                ...prev,
+                                knowledge_config: {
+                                  ...prev.knowledge_config,
+                                  settings: {
+                                    ...prev.knowledge_config.settings,
+                                    use_knowledge_base: !isChecked,
+                                  },
+                                },
+                              }));
+                            }}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-[#13192e] border border-white/[0.07]">
+                          <span className="text-xs font-normal text-zinc-200">Search Web (Live Data)</span>
+                          <WizardToggle
+                            size="sm"
+                            checked={formData.knowledge_config.settings.web_search}
+                            onClick={() => {
+                              const isChecked = formData.knowledge_config.settings.web_search;
+                              setFormData((prev) => ({
+                                ...prev,
+                                knowledge_config: {
+                                  ...prev.knowledge_config,
+                                  settings: {
+                                    ...prev.knowledge_config.settings,
+                                    web_search: !isChecked,
+                                  },
+                                },
+                              }));
+                            }}
+                          />
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Razorpay Links</span>
-                      <span className={formData.enable_razorpay_links ? 'text-sky-400 font-medium' : 'text-zinc-400'}>
-                        {formData.enable_razorpay_links ? 'Enabled' : 'Disabled'}
-                      </span>
+
+                    {/* Disabled Knowledge Warning Banner */}
+                    {!formData.knowledge_config.settings.use_knowledge_base && (
+                      <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-sm flex items-center gap-2.5">
+                        <AlertCircle size={16} className="shrink-0 text-amber-400" />
+                        <span>Knowledge Base is currently turned off. Turn on <span className="font-medium">Use Knowledge Base</span> above to let your agent answer questions using these sources.</span>
+                      </div>
+                    )}
+
+                    {/* Knowledge Base Activity or Error Banner */}
+                    {knowledgeFeedback.message && (
+                      <div
+                        className={`p-3.5 rounded-xl border flex items-center justify-between text-sm ${
+                          knowledgeFeedback.type === 'error'
+                            ? 'bg-rose-500/10 border-rose-500/20 text-rose-300'
+                            : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          {knowledgeFeedback.type === 'error' ? (
+                            <AlertCircle size={15} className="shrink-0" />
+                          ) : (
+                            <CheckCircle2 size={15} className="shrink-0" />
+                          )}
+                          <span>{knowledgeFeedback.message}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setKnowledgeFeedback({ message: '', type: '' })}
+                          className="text-white/50 hover:text-white cursor-pointer ml-2"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    )}
+
+                    {isKnowledgeBusy && (
+                      <div className="p-3.5 rounded-xl bg-purple-900/20 border border-purple-500/30 flex items-center gap-2 text-sm text-purple-200">
+                        <Loader2 size={15} className="animate-spin text-purple-400 shrink-0" />
+                        <span>Vector DB is indexing chunks into collection <span className="font-medium">{formData.knowledge_config.collection}</span>...</span>
+                      </div>
+                    )}
+
+                    {/* Segmented Navigation Tabs */}
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 p-1.5 rounded-2xl bg-[#0e1324]/90 border border-white/[0.08]">
+                      {[
+                        { id: 'upload', label: 'Upload Documents', count: uploadedDocumentFiles.length, icon: <Upload size={14} /> },
+                        { id: 'website', label: 'Website Links', count: websiteUrlsList.length, icon: <Globe size={14} /> },
+                        { id: 'faq', label: 'Custom FAQs', count: formData.knowledge_config.faqs.length, icon: <FileText size={14} /> },
+                      ].map((tab) => {
+                        const isActive = knowledgeTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setKnowledgeTab(tab.id)}
+                            className={`flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+                              isActive
+                                ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-lg shadow-purple-900/35'
+                                : 'text-white/50 hover:text-white hover:bg-white/[0.04]'
+                            }`}
+                          >
+                            <span className="shrink-0">{tab.icon}</span>
+                            <span>{tab.label}</span>
+                            <span
+                              className={`text-xs font-normal px-2 py-0.5 rounded-full ${
+                                isActive ? 'bg-white/20 text-white' : 'bg-white/[0.06] text-white/50'
+                              }`}
+                            >
+                              {tab.count}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
-                    <div className="pt-2 border-t border-white/5 space-y-1">
-                      <span className="text-zinc-400 text-[11px] block">System Prompt Preview</span>
-                      <p className="text-[11px] text-zinc-300 bg-[#121927] p-2 rounded-lg line-clamp-3 leading-relaxed">
-                        {formData.ai_config.system_prompt || 'No system prompt defined.'}
+
+                    {/* Tab: Upload Files */}
+                    {knowledgeTab === 'upload' && (
+                      <div className="space-y-5">
+                        {/* Top Grid: Drop Zone + Guidance */}
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                          {/* Drag and Drop Zone */}
+                          <div
+                            onClick={() => fileInputRef.current?.click()}
+                            onDragOver={(e) => {
+                              e.preventDefault();
+                              setIsDraggingFiles(true);
+                            }}
+                            onDragLeave={() => setIsDraggingFiles(false)}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              setIsDraggingFiles(false);
+                              const droppedFiles = e.dataTransfer?.files;
+                              if (droppedFiles?.length) {
+                                handleFileUpload({ target: { files: droppedFiles } });
+                              }
+                            }}
+                            className={`lg:col-span-7 p-7 min-h-[176px] rounded-2xl border-2 border-dashed flex flex-col items-center justify-center text-center cursor-pointer transition-all group ${
+                              isDraggingFiles
+                                ? 'bg-purple-950/25 border-purple-400'
+                                : 'bg-[#0e1324]/80 border-white/15 hover:border-purple-500/50 hover:bg-purple-950/10'
+                            }`}
+                          >
+                            <input
+                              ref={fileInputRef}
+                              type="file"
+                              multiple
+                              accept=".pdf,.doc,.docx,.txt,.csv"
+                              onChange={handleFileUpload}
+                              className="hidden"
+                            />
+                            <div className="w-11 h-11 rounded-2xl bg-purple-500/15 border border-purple-500/25 flex items-center justify-center text-purple-400 mb-3 group-hover:scale-110 transition-transform shadow-md">
+                              <Upload size={20} />
+                            </div>
+                            <div className="text-sm font-medium text-white">
+                              Drag and drop files here, or <span className="text-purple-400 underline">click to browse</span>
+                            </div>
+                            <p className="text-xs text-white/50 mt-1">
+                              Supports PDF, DOC, DOCX, TXT, CSV (Max 50MB per file)
+                            </p>
+                          </div>
+
+                          {/* Content Suggestions Guide */}
+                          <div className="lg:col-span-5 p-4 sm:p-5 rounded-2xl bg-[#0e1324]/90 border border-white/[0.08] flex flex-col justify-between space-y-3">
+                            <div>
+                              <div className="flex items-center gap-2 mb-1.5">
+                                <span className="text-sm font-medium text-white">💡 What to Upload?</span>
+                              </div>
+                              <p className="text-xs text-white/50 mb-2.5">
+                                Upload high-quality business material for accurate agent responses:
+                              </p>
+                              <ul className="space-y-1.5 text-xs text-white/50">
+                                <li className="flex items-center gap-2">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
+                                  <span>Product catalogs & pricing sheets</span>
+                                </li>
+                                <li className="flex items-center gap-2">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
+                                  <span>Service packages & specifications</span>
+                                </li>
+                                <li className="flex items-center gap-2">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
+                                  <span>Refund, warranty & legal policies</span>
+                                </li>
+                                <li className="flex items-center gap-2">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
+                                  <span>Brochures, user manuals & guidelines</span>
+                                </li>
+                              </ul>
+                            </div>
+                            <div className="pt-2 border-t border-white/[0.06] text-xs text-zinc-500">
+                              Documents are chunked and embedded in Vector DB
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Uploaded Files Section */}
+                        <div className="p-4 sm:p-5 rounded-2xl bg-[#0e1324]/90 border border-white/[0.08] space-y-3">
+                          <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+                            <h3 className="text-sm font-medium text-white flex items-center gap-2">
+                              <span>Uploaded Documents</span>
+                              <span className="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 text-xs font-normal border border-purple-500/25">
+                                {uploadedDocumentFiles.length}
+                              </span>
+                            </h3>
+                            {uploadedDocumentFiles.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="text-sm text-purple-400 hover:text-purple-300 font-normal cursor-pointer"
+                              >
+                                + Upload More
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="space-y-2">
+                            {uploadedDocumentFiles.length === 0 ? (
+                              <div className="p-7 rounded-xl bg-[#0a0f1e]/60 border border-dashed border-white/10 text-center space-y-2">
+                                <div className="w-10 h-10 rounded-xl bg-white/[0.05] mx-auto flex items-center justify-center text-zinc-500">
+                                  <FileText size={18} />
+                                </div>
+                                <div className="text-sm text-zinc-300 font-normal">No documents uploaded yet</div>
+                                <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+                                  Upload your documents above to give your agent proprietary domain knowledge.
+                                </p>
+                              </div>
+                            ) : (
+                              uploadedDocumentFiles.map((file) => (
+                                <div
+                                  key={file.id}
+                                  className="p-3.5 rounded-xl bg-[#12182d] border border-white/10 flex items-center justify-between gap-4 hover:border-purple-500/35 transition-colors"
+                                >
+                                  <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-9 h-9 rounded-lg bg-purple-500/15 border border-purple-500/25 flex items-center justify-center text-purple-400 shrink-0">
+                                      <FileText size={16} />
+                                    </div>
+                                    <div className="truncate">
+                                      <div className="text-sm font-normal text-white truncate">{file.name}</div>
+                                      <div className="text-xs text-white/50 mt-0.5">
+                                        {file.size} • {file.time}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-3 shrink-0">
+                                    <span
+                                      className={`text-xs font-normal px-2.5 py-0.5 rounded-full border ${
+                                        file.status === 'Synced'
+                                          ? 'bg-teal-500/10 text-teal-400 border-teal-500/20'
+                                          : file.status === 'Error'
+                                          ? 'bg-red-500/10 text-red-400 border-red-500/20'
+                                          : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                      }`}
+                                    >
+                                      {file.status}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteFile(file)}
+                                      className="text-zinc-500 hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-white/5 cursor-pointer"
+                                      title="Remove file"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Tab: Website Links */}
+                    {knowledgeTab === 'website' && (
+                      <div className="space-y-5">
+                        <div className="p-5 rounded-2xl bg-[#0e1324]/90 border border-white/[0.08] space-y-3">
+                          <h3 className="text-sm font-medium text-white">Sync Website URL</h3>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <input
+                              type="url"
+                              placeholder="https://yourwebsite.com/faq"
+                              value={newWebsiteUrl}
+                              onChange={(e) => setNewWebsiteUrl(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  handleAddWebsiteUrl();
+                                }
+                              }}
+                              className="flex-1 bg-[#13192e] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/60"
+                            />
+                            <button
+                              type="button"
+                              disabled={isKnowledgeBusy || !newWebsiteUrl.trim()}
+                              onClick={handleAddWebsiteUrl}
+                              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 disabled:opacity-50 text-white text-sm font-medium cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-md shadow-purple-900/30 shrink-0"
+                            >
+                              {isKnowledgeBusy ? <Loader2 size={13} className="animate-spin" /> : null}
+                              <span>+ Add URL</span>
+                            </button>
+                          </div>
+                          <p className="text-xs text-white/50">
+                            The agent will periodically crawl and index information on this website into this agent&apos;s private collection in Vector DB.
+                          </p>
+                        </div>
+
+                        {/* Synced Website URLs List */}
+                        <div className="p-5 rounded-2xl bg-[#0e1324]/90 border border-white/[0.08] space-y-3">
+                          <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+                            <h3 className="text-sm font-medium text-white flex items-center gap-2">
+                              <span>Synced Website URLs</span>
+                              <span className="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 text-xs font-normal border border-purple-500/25">
+                                {websiteUrlsList.length}
+                              </span>
+                            </h3>
+                          </div>
+
+                          <div className="space-y-2">
+                            {websiteUrlsList.length === 0 ? (
+                              <div className="p-7 rounded-xl bg-[#0a0f1e]/60 border border-dashed border-white/10 text-center space-y-2">
+                                <div className="w-10 h-10 rounded-xl bg-white/[0.05] mx-auto flex items-center justify-center text-zinc-500">
+                                  <Globe size={18} />
+                                </div>
+                                <div className="text-sm text-zinc-300 font-normal">No website URLs added yet</div>
+                                <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+                                  Enter a URL above and click &quot;+ Add URL&quot; to index your website or documentation pages.
+                                </p>
+                              </div>
+                            ) : (
+                              websiteUrlsList.map((urlItem) => (
+                                <div
+                                  key={urlItem.id}
+                                  className="p-3.5 rounded-xl bg-[#12182d] border border-white/10 flex items-center justify-between gap-4 hover:border-purple-500/35 transition-colors"
+                                >
+                                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                                    <div className="w-9 h-9 rounded-lg bg-sky-500/10 flex items-center justify-center text-sky-400 shrink-0 border border-sky-500/20">
+                                      <Globe size={16} />
+                                    </div>
+                                    <div className="truncate flex-1 min-w-0">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="text-sm font-normal text-white truncate">{urlItem.url}</span>
+                                        <a
+                                          href={urlItem.url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="text-white/50 hover:text-white transition-colors shrink-0"
+                                          title="Open link"
+                                        >
+                                          <ExternalLink size={12} />
+                                        </a>
+                                      </div>
+                                      <div className="text-xs text-white/50 mt-0.5">
+                                        {urlItem.time}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-3 shrink-0">
+                                    <span
+                                      className={`text-xs font-normal px-2.5 py-0.5 rounded-full border ${
+                                        urlItem.status === 'Synced' || urlItem.status === 'Indexed'
+                                          ? 'bg-teal-500/10 text-teal-400 border-teal-500/20'
+                                          : urlItem.status === 'Syncing' || urlItem.status === 'Indexing'
+                                          ? 'bg-purple-500/10 text-purple-400 border-purple-500/20 animate-pulse'
+                                          : urlItem.status === 'Error'
+                                          ? 'bg-red-500/10 text-red-400 border-red-500/20'
+                                          : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                      }`}
+                                    >
+                                      {urlItem.status}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteWebsiteUrl(urlItem.url, urlItem.entry_id || urlItem.id)}
+                                      className="text-zinc-500 hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-white/5 cursor-pointer"
+                                      title="Remove URL"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Tab: FAQs */}
+                    {knowledgeTab === 'faq' && (
+                      <div className="space-y-5">
+                        <div className="p-5 rounded-2xl bg-[#0e1324]/90 border border-white/[0.08] space-y-3">
+                          <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+                            <div>
+                              <h3 className="text-sm font-medium text-white flex items-center gap-2">
+                                <span>Custom FAQs</span>
+                                <span className="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 text-xs font-normal border border-purple-500/25">
+                                  {formData.knowledge_config.faqs.length}
+                                </span>
+                              </h3>
+                              <p className="text-xs text-white/50 mt-0.5">
+                                Provide exact questions and answers for direct matching during customer chats.
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setShowAddFaqModal(true)}
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white text-sm font-medium shadow-md shadow-purple-900/30 cursor-pointer shrink-0"
+                            >
+                              <Plus size={14} />
+                              <span>Add FAQ</span>
+                            </button>
+                          </div>
+
+                          <div className="space-y-2.5">
+                            {formData.knowledge_config.faqs.length === 0 ? (
+                              <div className="p-7 rounded-xl bg-[#0a0f1e]/60 border border-dashed border-white/10 text-center space-y-2">
+                                <div className="w-10 h-10 rounded-xl bg-white/[0.05] mx-auto flex items-center justify-center text-zinc-500">
+                                  <FileText size={18} />
+                                </div>
+                                <div className="text-sm text-zinc-300 font-normal">No custom FAQs added yet</div>
+                                <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+                                  Click &quot;+ Add FAQ&quot; above to provide direct answers for common customer questions.
+                                </p>
+                              </div>
+                            ) : (
+                              formData.knowledge_config.faqs.map((faq) => (
+                                <div
+                                  key={faq.id}
+                                  className="p-4 rounded-xl bg-[#12182d] border border-white/10 flex items-start justify-between gap-4 hover:border-purple-500/35 transition-colors"
+                                >
+                                  <div className="space-y-1">
+                                    <div className="text-sm font-medium text-white flex items-center gap-2">
+                                      <span className="text-purple-400 font-medium">Q:</span>
+                                      <span>{faq.question}</span>
+                                    </div>
+                                    <div className="text-sm text-white/50 pl-4">
+                                      <span className="text-emerald-400 font-medium mr-1">A:</span>
+                                      {faq.answer}
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteFaq(faq)}
+                                    className="text-white/50 hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-white/5 cursor-pointer shrink-0"
+                                    title="Delete FAQ"
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Vector DB Isolation Info Bar */}
+                    <div className="px-4 py-3 rounded-xl bg-[#0a0e1b] border border-white/[0.06] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-white/50">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-6 h-6 rounded-lg bg-purple-500/15 flex items-center justify-center text-purple-400 shrink-0">
+                          <Database size={13} />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-zinc-300 font-normal">Vector DB Collection:</span>
+                          <span className="text-purple-300 text-xs font-mono bg-purple-950/40 px-2 py-0.5 rounded-md border border-purple-500/25">
+                            {formData.knowledge_config.collection || 'agent_collection'}
+                          </span>
+                          <span className="text-zinc-500 text-xs hidden sm:inline">• Chunks are partitioned under this tag</span>
+                        </div>
+                      </div>
+                      <span className="text-xs text-zinc-500">Auto-managed vector isolation</span>
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* ============================================================ */}
+                {/* STEP 5: REVIEW & CREATE */}
+                {/* ============================================================ */}
+                {currentStep === 5 && (
+                  <motion.div
+                    key="step5"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-5"
+                  >
+                    <div>
+                      <h2 className="text-base font-medium text-white tracking-tight">Review & Create</h2>
+                      <p className="text-sm text-white/50 mt-0.5">
+                        Review your configuration before creating your agent.
                       </p>
                     </div>
-                  </div>
-                </div>
 
-                {/* 4. Knowledge Sources */}
-                <div className="p-5 rounded-2xl bg-[#0c1220]/80 border border-white/[0.08] space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-white/5">
-                    <h3 className="text-xs font-semibold text-white uppercase tracking-wider">
-                      Knowledge Sources
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => jumpToStep(4)}
-                      className="text-xs text-purple-400 hover:text-purple-300 font-medium cursor-pointer"
-                    >
-                      Edit
-                    </button>
-                  </div>
-                  <div className="space-y-1.5 text-xs">
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Vector Collection</span>
-                      <span className="text-purple-300 text-[11px]">{formData.knowledge_config.collection || 'agent_default'}</span>
+                    {/* Review Sections 2x2 Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* 1. Agent Summary */}
+                      <div className="p-5 rounded-2xl bg-[#0e1324]/90 border border-white/[0.08] space-y-3">
+                        <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.06]">
+                          <h3 className="text-xs font-medium text-white uppercase tracking-wider">
+                            Agent Summary
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() => jumpToStep(1)}
+                            className="text-sm text-purple-400 hover:text-purple-300 font-normal cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between items-center py-0.5">
+                            <span className="text-white/50">Profile Image</span>
+                            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-violet-600 to-purple-600 flex items-center justify-center text-white shadow-sm overflow-hidden border border-purple-400/30">
+                              {formData.avatar_url ? (
+                                <img src={formData.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
+                              ) : (
+                                <Bot size={15} />
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex justify-between py-0.5 gap-4">
+                            <span className="text-white/50 shrink-0">Name</span>
+                            <span className="font-medium text-white text-right truncate">{formData.name || '—'}</span>
+                          </div>
+                          <div className="flex justify-between py-0.5 gap-4">
+                            <span className="text-white/50 shrink-0">Type</span>
+                            <span className="text-white/70 capitalize text-right">
+                              {formData.agent_type.replace('_', ' ')}
+                            </span>
+                          </div>
+                          <div className="flex justify-between py-0.5 gap-4">
+                            <span className="text-white/50 shrink-0">Description</span>
+                            <span className="text-zinc-300 text-right max-w-[220px] truncate">
+                              {formData.description || '—'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between py-0.5 gap-4">
+                            <span className="text-white/50 shrink-0">Language</span>
+                            <span className="text-white/70 text-right">{formData.language}</span>
+                          </div>
+                          <div className="flex justify-between py-0.5 gap-4">
+                            <span className="text-white/50 shrink-0">Tone</span>
+                            <span className="text-white/70 text-right">{formData.tone_of_voice}</span>
+                          </div>
+                          <div className="flex justify-between py-0.5 gap-4">
+                            <span className="text-white/50 shrink-0">Business</span>
+                            <span className="text-white/70 text-right truncate">{formData.business_name || '—'}</span>
+                          </div>
+                          {formData.website_url && (
+                            <div className="flex justify-between py-0.5 gap-4">
+                              <span className="text-white/50 shrink-0">Website</span>
+                              <span className="text-purple-300 truncate max-w-[200px] text-right">
+                                {formData.website_url}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* 2. Channels & Settings */}
+                      <div className="p-5 rounded-2xl bg-[#0e1324]/90 border border-white/[0.08] flex flex-col justify-between space-y-3">
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.06]">
+                            <h3 className="text-xs font-medium text-white uppercase tracking-wider">
+                              Selected Channels & Settings
+                            </h3>
+                            <button
+                              type="button"
+                              onClick={() => jumpToStep(2)}
+                              className="text-sm text-purple-400 hover:text-purple-300 font-normal cursor-pointer"
+                            >
+                              Edit
+                            </button>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(formData.channels_config).filter(([, v]) => v?.enabled).length === 0 ? (
+                              <div className="p-3 rounded-xl bg-[#13192e] text-xs text-white/50 text-center">
+                                No channels enabled yet.
+                              </div>
+                            ) : (
+                              Object.entries(formData.channels_config)
+                                .filter(([, v]) => v?.enabled)
+                                .map(([k]) => {
+                                  const channelLabel = k === 'whatsapp' ? 'WhatsApp Business' : k === 'instagram' ? 'Instagram' : k === 'twilio' ? 'Twilio SMS' : k;
+                                  const channelTone = formData.channel_settings?.channel_specific_tone
+                                    ? (formData.channel_settings?.channel_tones?.[k] || formData.tone_of_voice)
+                                    : formData.tone_of_voice;
+                                  return (
+                                    <div
+                                      key={k}
+                                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#13192e] border border-white/[0.05] text-sm"
+                                    >
+                                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                        <span className="font-medium text-white">{channelLabel}</span>
+                                        <span className="text-xs text-purple-300/85 font-normal truncate">• Tone: {channelTone}</span>
+                                      </div>
+                                      <span className="text-xs text-emerald-400 font-normal flex items-center gap-1 shrink-0">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                        Enabled
+                                      </span>
+                                    </div>
+                                  );
+                                })
+                            )}
+                          </div>
+                        </div>
+                        <div className="pt-3 border-t border-white/[0.06] grid grid-cols-2 gap-2 text-xs text-white/50">
+                          <div>Auto-Reply: <span className="text-white font-normal">{formData.channel_settings?.auto_reply ? 'Enabled' : 'Disabled'}</span></div>
+                          <div>CRM Sync: <span className="text-white font-normal">{formData.channel_settings?.sync_crm ? 'Enabled' : 'Disabled'}</span></div>
+                        </div>
+                      </div>
+
+                      {/* 3. AI Configuration */}
+                      <div className="p-5 rounded-2xl bg-[#0e1324]/90 border border-white/[0.08] space-y-3">
+                        <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.06]">
+                          <h3 className="text-xs font-medium text-white uppercase tracking-wider">
+                            AI Configuration
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() => jumpToStep(3)}
+                            className="text-sm text-purple-400 hover:text-purple-300 font-normal cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                        <div className="space-y-1.5 text-sm">
+                          <div className="flex justify-between py-0.5">
+                            <span className="text-white/50">Model Provider</span>
+                            <span className="text-white capitalize">{formData.ai_config.provider}</span>
+                          </div>
+                          <div className="flex justify-between py-0.5 gap-4">
+                            <span className="text-white/50 shrink-0">Model</span>
+                            <span className="text-purple-300 text-right truncate">{formData.ai_config.model}</span>
+                          </div>
+                          <div className="flex justify-between py-0.5">
+                            <span className="text-white/50">Temperature</span>
+                            <span className="text-zinc-200">{formData.ai_config.temperature}</span>
+                          </div>
+                          <div className="flex justify-between py-0.5">
+                            <span className="text-white/50">Max Tokens</span>
+                            <span className="text-zinc-200">{formData.ai_config.max_tokens}</span>
+                          </div>
+                          <div className="flex justify-between py-0.5">
+                            <span className="text-white/50">Top P</span>
+                            <span className="text-zinc-200">{formData.ai_config.top_p}</span>
+                          </div>
+                          <div className="flex justify-between py-0.5">
+                            <span className="text-white/50">Tone</span>
+                            <span className="text-purple-300 font-normal">{formData.tone_of_voice}</span>
+                          </div>
+                          <div className="flex justify-between py-0.5">
+                            <span className="text-white/50">Format</span>
+                            <span className="text-zinc-200 capitalize">{formData.ai_config.response_format}</span>
+                          </div>
+                          <div className="flex justify-between py-0.5">
+                            <span className="text-white/50">Razorpay Links</span>
+                            <span className={formData.enable_razorpay_links ? 'text-sky-400 font-normal' : 'text-white/50'}>
+                              {formData.enable_razorpay_links ? 'Enabled' : 'Disabled'}
+                            </span>
+                          </div>
+                          <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
+                            <span className="text-white/50 text-xs block">System Prompt Preview</span>
+                            <p className="text-xs text-zinc-300 bg-[#13192e] border border-white/[0.05] p-2.5 rounded-xl line-clamp-3 leading-relaxed">
+                              {formData.ai_config.system_prompt || 'No system prompt defined.'}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 4. Knowledge Sources */}
+                      <div className="p-5 rounded-2xl bg-[#0e1324]/90 border border-white/[0.08] space-y-3">
+                        <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.06]">
+                          <h3 className="text-xs font-medium text-white uppercase tracking-wider">
+                            Knowledge Sources
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() => jumpToStep(4)}
+                            className="text-sm text-purple-400 hover:text-purple-300 font-normal cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between py-0.5 gap-4">
+                            <span className="text-white/50 shrink-0">Vector Collection</span>
+                            <span className="text-purple-300 text-xs font-mono truncate">{formData.knowledge_config.collection || 'agent_default'}</span>
+                          </div>
+                          <div className="flex justify-between py-0.5">
+                            <span className="text-white/50">Files Uploaded</span>
+                            <span className="text-white">{uploadedDocumentFiles.length} files</span>
+                          </div>
+                          <div className="flex justify-between py-0.5 gap-4">
+                            <span className="text-white/50 shrink-0">Website URLs Synced</span>
+                            <span className="text-purple-300 text-right truncate">
+                              {websiteUrlsList.length > 0 ? `${websiteUrlsList.length} URLs synced` : (formData.website_url || 'None')}
+                            </span>
+                          </div>
+                          <div className="flex justify-between py-0.5">
+                            <span className="text-white/50">FAQs Added</span>
+                            <span className="text-white">{formData.knowledge_config.faqs.length} questions</span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Files Uploaded</span>
-                      <span className="text-white">{uploadedDocumentFiles.length} files</span>
-                    </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">Website URLs Synced</span>
-                      <span className="text-purple-300">
-                        {websiteUrlsList.length > 0 ? `${websiteUrlsList.length} URLs synced` : (formData.website_url || 'None')}
-                      </span>
-                    </div>
-                    <div className="flex justify-between py-0.5">
-                      <span className="text-zinc-400">FAQs Added</span>
-                      <span className="text-white">{formData.knowledge_config.faqs.length} questions</span>
-                    </div>
-                  </div>
-                </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Unified Bottom Action Footer Bar */}
+            <footer className="px-5 sm:px-6 lg:px-7 py-3.5 border-t border-white/[0.07] bg-[#080b16]/95 backdrop-blur-md flex items-center justify-between gap-4 shrink-0 sticky bottom-0 z-10">
+              <div>
+                {currentStep > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-sm font-normal text-zinc-300 hover:text-white transition-all cursor-pointer"
+                  >
+                    <ArrowLeft size={14} />
+                    <span>Back</span>
+                  </button>
+                )}
               </div>
 
-              {/* Bottom Actions Bar */}
-              <div className="flex items-center justify-between pt-6 border-t border-white/[0.08]">
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-white/10 text-xs font-medium text-zinc-300 hover:bg-white/5 transition-colors cursor-pointer"
-                >
-                  <ArrowLeft size={14} />
-                  <span>Back</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={handleCreateAgent}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white text-xs font-semibold shadow-lg shadow-purple-900/30 transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-50"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 size={15} className="animate-spin" />
-                      <span>Saving Agent...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={15} />
-                      <span>{editId ? 'Save Changes' : 'Create AI Agent'}</span>
-                      <ArrowRight size={14} className="ml-0.5" />
-                    </>
-                  )}
-                </button>
+              <div>
+                {currentStep < 5 ? (
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white text-sm font-medium shadow-lg shadow-purple-900/35 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                  >
+                    <span>Continue</span>
+                    <ArrowRight size={14} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={handleCreateAgent}
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white text-sm font-medium shadow-lg shadow-purple-900/35 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-50"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 size={14} className="animate-spin" />
+                        <span>Saving Agent...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={14} />
+                        <span>{editId ? 'Save Changes' : 'Create AI Agent'}</span>
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </footer>
+          </div>
+        </div>
       </div>
 
       {/* Add FAQ Modal */}
       {showAddFaqModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#0f1523] border border-white/10 p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-white/10">
-              <h3 className="text-sm font-semibold text-white">Add Custom FAQ</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl bg-[#0e1324] border border-purple-500/25 p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-2.5 border-b border-white/10">
+              <h3 className="text-base font-medium text-white">Add Custom FAQ</h3>
               <button
                 type="button"
                 onClick={() => setShowAddFaqModal(false)}
-                className="text-zinc-400 hover:text-white cursor-pointer"
+                className="text-white/50 hover:text-white cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
             <div className="space-y-3">
               <div className="space-y-1">
-                <label className="text-xs text-zinc-300">Question</label>
+                <label className="text-sm text-zinc-300">Question</label>
                 <input
                   type="text"
                   placeholder="e.g. What are your delivery hours?"
                   value={newFaq.question}
                   onChange={(e) => setNewFaq({ ...newFaq, question: e.target.value })}
-                  className="w-full bg-[#121927] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+                  className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500/60"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-zinc-300">Answer</label>
+                <label className="text-sm text-zinc-300">Answer</label>
                 <textarea
                   rows={3}
                   placeholder="e.g. We deliver between 9 AM and 8 PM daily."
                   value={newFaq.answer}
                   onChange={(e) => setNewFaq({ ...newFaq, answer: e.target.value })}
-                  className="w-full bg-[#121927] border border-white/10 rounded-xl px-3 py-2 text-xs text-white resize-none"
+                  className="w-full bg-[#13192e] border border-white/10 rounded-xl px-3 py-2 text-sm text-white resize-none focus:outline-none focus:border-purple-500/60"
                 />
               </div>
             </div>
@@ -2832,7 +2804,7 @@ function CreateAgentWizardContent() {
               <button
                 type="button"
                 onClick={() => setShowAddFaqModal(false)}
-                className="px-4 py-2 rounded-xl border border-white/10 text-xs font-medium text-zinc-300 hover:bg-white/5 cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-white/10 text-sm font-normal text-zinc-300 hover:bg-white/5 cursor-pointer"
               >
                 Cancel
               </button>
@@ -2840,7 +2812,7 @@ function CreateAgentWizardContent() {
                 type="button"
                 disabled={isKnowledgeBusy || !newFaq.question.trim() || !newFaq.answer.trim()}
                 onClick={handleAddFaq}
-                className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 disabled:opacity-50 text-white text-sm font-medium cursor-pointer inline-flex items-center gap-1.5"
               >
                 {isKnowledgeBusy ? <Loader2 size={13} className="animate-spin" /> : null}
                 <span>Save FAQ</span>

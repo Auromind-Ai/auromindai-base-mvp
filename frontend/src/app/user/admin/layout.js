@@ -360,9 +360,16 @@ function AdminLayoutContent({ children }) {
         pathname.startsWith('/user/admin/inbox/')
     ));
 
+    const isViewportLockedPage = Boolean(cleanPath && (
+        cleanPath === '/ai-agents/create' ||
+        cleanPath.startsWith('/ai-agents/create/') ||
+        pathname === '/user/admin/ai-agents/create' ||
+        pathname.startsWith('/user/admin/ai-agents/create/')
+    ));
+
     return (
         <RealtimeProvider user={user} workspace={workspace}>
-            <div className="[--notion-bg:#05080e] [--notion-sidebar:#080c14] [--notion-hover:#111827] [--notion-active:#111827] [--notion-border:#1b2432] flex min-h-screen text-[var(--notion-text)] font-sans relative bg-transparent">
+            <div className={`[--notion-bg:#05080e] [--notion-sidebar:#080c14] [--notion-hover:#111827] [--notion-active:#111827] [--notion-border:#1b2432] flex text-[var(--notion-text)] font-sans relative bg-transparent ${isViewportLockedPage ? 'h-dvh max-h-dvh overflow-hidden' : 'min-h-screen'}`}>
 
                 {/* Left Navigation: Dedicated Slim Rail on Inbox Page, or Standard Collapsible Sidebar on other pages */}
                 {isInboxPage ? (
@@ -702,10 +709,10 @@ function AdminLayoutContent({ children }) {
                 </Sheet>
 
                 {/* Main Content Area */}
-                <main className="flex-1 min-w-0 flex flex-col min-h-screen relative overflow-hidden bg-[var(--notion-bg)]">
+                <main className={`flex-1 min-w-0 flex flex-col relative overflow-hidden bg-[var(--notion-bg)] ${isViewportLockedPage ? 'h-dvh max-h-dvh min-h-0' : 'min-h-screen'}`}>
                     {/* Impersonation Banner */}
                     {user?.impersonated && (
-                        <div className="bg-indigo-600 px-4 py-2 flex items-center justify-between text-white text-xs font-bold z-[60] shadow-lg animate-in slide-in-from-top duration-300">
+                        <div className="bg-indigo-600 px-4 py-2 flex items-center justify-between text-white text-xs font-bold z-[60] shrink-0 shadow-lg animate-in slide-in-from-top duration-300">
                             <div className="flex items-center gap-2">
                                 <Shield size={14} className="animate-pulse" />
                                 <span>
@@ -752,7 +759,7 @@ function AdminLayoutContent({ children }) {
                     {!isInboxPage && <AnnouncementBanner />}
 
                     <div
-                        className={`w-full flex-1 flex flex-col overflow-hidden ${
+                        className={`w-full flex-1 min-h-0 flex flex-col overflow-hidden ${
                             isFullScreenPage
                                 ? ''
                                 : 'overflow-y-auto custom-scrollbar'
@@ -768,7 +775,7 @@ function AdminLayoutContent({ children }) {
                                     duration: 0.18,
                                     ease: [0.22, 1, 0.36, 1]
                                 }}
-                                className="flex-1 flex flex-col h-full"
+                                className="flex-1 min-h-0 flex flex-col h-full"
                             >
                                 {permissionsLoading ? (
                                     <p className="p-6 text-zinc-400">Checking workspace access...</p>

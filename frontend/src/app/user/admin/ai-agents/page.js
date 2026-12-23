@@ -195,8 +195,8 @@ export default function MyAgentsPage() {
             onClick={handleCreateAgentClick}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-md ${
               isLimitReached
-                ? 'bg-purple-900/40 text-purple-300 border border-purple-500/30 hover:bg-purple-800/40'
-                : 'bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white shadow-purple-900/30 hover:scale-[1.02] active:scale-[0.98]'
+                ? 'bg-[#814AC8] text-purple-300 border border-purple-500/30 hover:bg-purple-800/40'
+                : 'bg-[#814AC8] hover:from-violet-500 hover:to-purple-500 text-white shadow-purple-900/30 hover:scale-[1.02] active:scale-[0.98]'
             }`}
           >
             {isLimitReached ? <Lock size={14} /> : <Plus size={15} />}
@@ -543,7 +543,7 @@ export default function MyAgentsPage() {
                     {!isDraft ? (
                       <Link
                         href={`/ai-agents/test?agentId=${agent.id}`}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600 text-purple-300 hover:text-white border border-purple-500/30 text-xs font-semibold transition-all cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600 text-white hover:text-white border border-purple-500/30 text-xs font-semibold transition-all cursor-pointer"
                       >
                         <Sparkles size={13} />
                         <span>Test Agent</span>
@@ -693,7 +693,7 @@ export default function MyAgentsPage() {
                     {!isDraft ? (
                       <Link
                         href={`/ai-agents/test?agentId=${agent.id}`}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600 text-purple-300 hover:text-white border border-purple-500/30 text-xs font-semibold transition-all cursor-pointer"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-b from-[#814AC8]/40 to-[#221253]/40 hover:from-[#814AC8]/60 hover:to-[#221253]/60 transition-all border border-purple-500/30 text-xs font-medium transition-all cursor-pointer"
                       >
                         <Sparkles size={13} />
                         <span>Test Agent</span>
@@ -705,7 +705,7 @@ export default function MyAgentsPage() {
                       href={`/ai-agents/create?editId=${agent.id}`}
                       className={
                         isDraft
-                          ? "flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600 text-purple-300 hover:text-white border border-purple-500/30 text-xs font-semibold transition-all cursor-pointer"
+                          ? "flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-b from-[#814AC8]/40 to-[#221253]/40 hover:from-[#814AC8]/60 hover:to-[#221253]/60 transition-all border border-purple-500/30 text-xs font-medium transition-all cursor-pointer"
                           : "p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white transition-colors cursor-pointer"
                       }
                       title="Edit Agent Configuration"
