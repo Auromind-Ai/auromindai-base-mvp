@@ -109,6 +109,9 @@ def verify_media_token(
         if payload_workspace_id != str(workspace_id):
             return False
 
+        if int(expires_at) < time.time():
+            return False
+
         # Authentic server signature for this media and workspace verified.
         return True
 
@@ -967,3 +970,139 @@ def get_meta_media(
             status_code=500,
             detail="Failed to retrieve media",
         )
+
+
+# In-memory TTL cache for Instagram contact avatars: {conv_id: (bytes, mime_type, expires_at)}
+_IG_AVATAR_CACHE: dict[str, tuple[bytes, str, float]] = {}
+_IG_AVATAR_NEG_CACHE: dict[str, float] = {}
+_IG_AVATAR_TTL_SECONDS = 3600
+_IG_AVATAR_NEG_TTL_SECONDS = 300
+_IG_AVATAR_CACHE_MAX = 500
+
+
+from urllib.parse import urlparse
+
+
+def _is_allowed_ig_avatar_url(url: str) -> bool:
+    """Allow only HTTPS URLs hosted on Meta/Instagram CDN domains."""
+    if not url:
+        return False
+    try:
+        parsed = urlparse(url)
+    except Exception:
+        return False
+    if parsed.scheme != "https" or not parsed.hostname:
+        return False
+    host = parsed.hostname.lower().rstrip(".")
+    return (
+        host == "cdninstagram.com"
+        or host.endswith(".cdninstagram.com")
+        or host == "fbcdn.net"
+        or host.endswith(".fbcdn.net")
+    )
+
+
+def _fetch_image_bytes(url: str, max_redirects: int = 3) -> tuple[Optional[bytes], Optional[str]]:
+    """Fetch image bytes from a validated Instagram/Meta CDN URL without blind redirects."""
+    current_url = url
+    for _ in range(max_redirects + 1):
+        if not _is_allowed_ig_avatar_url(current_url):
+            return None, None
+        try:
+            res = requests.get(current_url, timeout=8, allow_redirects=False)
+        except Exception as exc:
+            logger.debug("Instagram avatar fetch failed for %s: %s", current_url[:80], exc)
+            return None, None
+
+        if res.status_code in (301, 302, 303, 307, 308):
+            location = res.headers.get("location")
+            if not location:
+                return None, None
+            current_url = location
+            continue
+
+        if res.status_code == 200 and res.content:
+            ctype = (res.headers.get("content-type") or "").split(";")[0].strip().lower()
+            if ctype.startswith("image/") or not ctype:
+                return res.content, ctype or "image/jpeg"
+        return None, None
+    return None, None
+
+
+@router.get("/instagram/avatar/{conversation_id}")
+@router.get("/inbox/instagram/avatar/{conversation_id}")
+@router.get("/api/inbox/instagram/avatar/{conversation_id}")
+def get_instagram_avatar(
+    conversation_id: str,
+    token: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    """Serve an Instagram contact's profile picture, auto-refreshing expired Meta CDN URLs."""
+    conv_uuid = to_uuid(conversation_id)
+    if not conv_uuid:
+        raise HTTPException(status_code=400, detail="Invalid conversation ID")
+
+    conv = db.query(Conversation).filter(Conversation.id == conv_uuid).first()
+    if not conv:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    if not token or not verify_media_token(token, str(conv.id), str(conv.workspace_id)):
+        raise HTTPException(status_code=403, detail="Invalid or expired avatar token")
+
+    cache_key = str(conv.id)
+    now = time.time()
+
+    cached = _IG_AVATAR_CACHE.get(cache_key)
+    if cached and now < cached[2]:
+        return Response(
+            content=cached[0],
+            media_type=cached[1],
+            headers={"Cache-Control": "private, max-age=3600"},
+        )
+
+    neg_until = _IG_AVATAR_NEG_CACHE.get(cache_key)
+    if neg_until and now < neg_until:
+        raise HTTPException(status_code=404, detail="Avatar not available")
+
+    # 1. Try existing stored profile_pic URL first
+    img_bytes, mime = _fetch_image_bytes(getattr(conv, "profile_pic", None) or "")
+
+    # 2. If missing or expired (403/404), refresh from Instagram Graph API
+    if not img_bytes and conv.external_id:
+        workspace = db.query(Workspace).filter(Workspace.id == conv.workspace_id).first()
+        if workspace:
+            from app.services.inbox.webhook_service import WebhookService
+            profile = None
+            try:
+                profile = WebhookService._fetch_instagram_profile(workspace, conv.external_id)
+            except Exception as exc:
+                logger.warning("Instagram profile refresh failed for %s: %s", conv.external_id, exc)
+
+            if isinstance(profile, dict):
+                fresh_pic = profile.get("profile_pic")
+                fresh_name = profile.get("contact_name")
+
+                if fresh_pic:
+                    img_bytes, mime = _fetch_image_bytes(fresh_pic)
+                    if img_bytes:
+                        conv.profile_pic = fresh_pic
+                        if fresh_name and (not conv.contact_name or conv.contact_name == conv.external_id):
+                            conv.contact_name = fresh_name
+                        try:
+                            db.commit()
+                        except Exception:
+                            db.rollback()
+
+    if not img_bytes:
+        _IG_AVATAR_NEG_CACHE[cache_key] = now + _IG_AVATAR_NEG_TTL_SECONDS
+        raise HTTPException(status_code=404, detail="Avatar not available")
+
+    if len(_IG_AVATAR_CACHE) >= _IG_AVATAR_CACHE_MAX:
+        _IG_AVATAR_CACHE.clear()
+    _IG_AVATAR_CACHE[cache_key] = (img_bytes, mime or "image/jpeg", now + _IG_AVATAR_TTL_SECONDS)
+
+    return Response(
+        content=img_bytes,
+        media_type=mime or "image/jpeg",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )

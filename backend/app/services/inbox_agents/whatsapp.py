@@ -322,15 +322,22 @@ class WhatsAppService:
                 media_type = "image"
 
             display_filename = (filename or "").strip() or None
+            is_public_https = (
+                media_url.startswith("https://")
+                and "localhost" not in media_url
+                and "127.0.0.1" not in media_url
+            )
+            skip_download = is_public_https and media_type in {"video", "document"}
 
-            resolved = self._resolve_media_bytes(media_url)
+            resolved = None if skip_download else self._resolve_media_bytes(media_url)
             resolved_fn = resolved[2] if resolved else os.path.basename(urlparse(media_url).path)
 
             # Check if display_filename is missing or looks like an alphanumeric UUID hash
             uuid_regex = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
             is_uuid = bool(re.search(uuid_regex, display_filename or resolved_fn, re.I))
+            file_size_bytes = len(resolved[0]) if resolved else None
 
-            if not display_filename or is_uuid:
+            if not display_filename or is_uuid or (skip_download and media_type == "video"):
                 try:
                     from app.database import SessionLocal
                     from app.models.media import MediaFile
@@ -340,27 +347,38 @@ class WhatsAppService:
                         mf = db.query(MediaFile).filter(
                             (MediaFile.file_path.contains(search_key))
                         ).first()
-                        if mf and mf.original_filename and not re.search(uuid_regex, mf.original_filename, re.I):
-                            display_filename = mf.original_filename
+                        if mf:
+                            if (not display_filename or is_uuid) and mf.original_filename and not re.search(uuid_regex, mf.original_filename, re.I):
+                                display_filename = mf.original_filename
+                            if file_size_bytes is None and getattr(mf, "file_size", None):
+                                file_size_bytes = mf.file_size
                     finally:
                         db.close()
                 except Exception as db_lookup_err:
-                    logger.debug(f"Could not query MediaFile original filename: {db_lookup_err}")
+                    logger.debug(f"Could not query MediaFile metadata: {db_lookup_err}")
+
+            if skip_download and media_type == "video" and file_size_bytes is None:
+                try:
+                    head_res = requests.head(media_url, timeout=8, allow_redirects=True)
+                    cl = head_res.headers.get("content-length")
+                    if cl and cl.isdigit():
+                        file_size_bytes = int(cl)
+                except Exception:
+                    pass
 
             if not display_filename:
                 display_filename = resolved_fn or "document"
+
+            if media_type == "video" and file_size_bytes and file_size_bytes > 16 * 1024 * 1024:
+                logger.info(
+                    f"Video size ({file_size_bytes} bytes) exceeds WhatsApp 16 MB inline video limit; sending as document '{display_filename}'"
+                )
+                media_type = "document"
 
             media_id = None
             if resolved:
                 raw_bytes, raw_mime, _ = resolved
                 upload_name = display_filename
-                # Meta WhatsApp Cloud API caps inline video at 16 MB, while documents allow up to 100 MB.
-                # Automatically send 16-50 MB videos as document attachments so delivery succeeds.
-                if media_type == "video" and len(raw_bytes) > 16 * 1024 * 1024:
-                    logger.info(
-                        f"Video size ({len(raw_bytes)} bytes) exceeds WhatsApp 16 MB inline video limit; sending as document '{upload_name}'"
-                    )
-                    media_type = "document"
                 if media_type == "audio":
                     audio_bytes, audio_mime, audio_name = self._convert_audio_for_whatsapp(raw_bytes, raw_mime)
                     media_id = self.upload_media_to_meta(audio_bytes, audio_mime, audio_name)
@@ -368,9 +386,9 @@ class WhatsAppService:
                         raise RuntimeError("WhatsApp API Error: Failed to upload voice/audio message to Meta.")
                 elif media_type == "image":
                     img_bytes, img_mime = self._compress_image_for_whatsapp(raw_bytes, raw_mime)
-                    if len(img_bytes) != len(raw_bytes) or not (media_url.startswith("https://") and "localhost" not in media_url and "127.0.0.1" not in media_url):
+                    if len(img_bytes) != len(raw_bytes) or not is_public_https:
                         media_id = self.upload_media_to_meta(img_bytes, img_mime, upload_name)
-                elif not (media_url.startswith("https://") and "localhost" not in media_url and "127.0.0.1" not in media_url):
+                elif not is_public_https:
                     media_id = self.upload_media_to_meta(raw_bytes, raw_mime, upload_name)
 
             payload = {

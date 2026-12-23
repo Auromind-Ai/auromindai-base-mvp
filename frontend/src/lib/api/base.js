@@ -164,7 +164,7 @@ export class APIClient {
   async requestRaw(endpoint, options = {}, isRetryAttempt = false) {
     let url;
     const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
-    const isUploadEndpoint = endpoint.includes('/upload') || endpoint.includes('/media') || endpoint.includes('/brain/ingest');
+    const isUploadEndpoint = endpoint.includes('/upload') || endpoint.includes('/media') || endpoint.includes('/brain/ingest') || endpoint.includes('/send-reply');
 
     if (endpoint.startsWith('http://') || endpoint.startsWith('https://')) {
       url = endpoint;

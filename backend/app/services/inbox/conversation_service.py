@@ -356,6 +356,8 @@ class ConversationService:
             for pl in pl_rows:
                 payment_links_by_conv.setdefault(pl.conversation_id, []).append(pl.to_dict())
 
+            from app.routers.inbox_chennal.conversations import create_media_token
+
             for c in conversations:
                 c.__dict__['message_count'] = counts.get(c.id, 0)
                 c.__dict__['unread_count'] = unread_counts.get(c.id, 0)
@@ -378,6 +380,19 @@ class ConversationService:
                     if l_name and not l_name.strip().lstrip('+').isdigit():
                         c.contact_name = l_name
                         c.__dict__['contact_name'] = l_name
+
+                if c.channel == ChannelType.INSTAGRAM and c.external_id:
+                    from sqlalchemy.orm.attributes import set_committed_value
+                    avatar_token = create_media_token(
+                        media_id=str(c.id),
+                        workspace_id=str(c.workspace_id),
+                    )
+                    # Set as committed value so SQLAlchemy never persists the proxy URL to DB
+                    set_committed_value(
+                        c,
+                        "profile_pic",
+                        f"/api/inbox/instagram/avatar/{c.id}?token={avatar_token}",
+                    )
         return conversations
 
     @staticmethod
