@@ -1,6 +1,8 @@
 'use client';
 
 import { SYSTEM_TIERS } from '@/lib/labelStyles';
+import { getDisplayPhone } from '@/lib/leadChannel.mjs';
+import { getPaginationState } from '@/lib/leadPagination.mjs';
 import Link from 'next/link';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -49,8 +51,11 @@ export default function CrmLeadsTable({
     onRemoveFollowUp,
     removingId = null
 }) {
-    const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-    const currentPage = Math.floor(offset / pageSize) + 1;
+    const { currentPage, totalPages, label: pageCounterLabel } = getPaginationState({
+        offset,
+        limit: pageSize,
+        totalCount,
+    });
     const canPrev = offset > 0 && !loading;
     const canNext = ((offset + pageSize) < totalCount) && !loading;
 
@@ -121,6 +126,7 @@ export default function CrmLeadsTable({
                         {leads.map((lead, index) => {
                             const checked = selectedIds.includes(lead.id);
                             const category = getLeadCategory(lead);
+                            const displayPhone = getDisplayPhone(lead);
                             return (
                                 <tr key={lead.id} className={`${checked ? 'bg-violet-500/10' : 'hover:bg-white/[0.025]'} transition-colors`}>
                                     {showSelection && <td className="px-4 py-4">
@@ -144,15 +150,15 @@ export default function CrmLeadsTable({
                                         </button>
                                     </td>
                                     <td className="px-4 py-4 whitespace-nowrap text-zinc-300">
-                                        {lead.phone && lead.id ? (
+                                        {displayPhone && lead.id ? (
                                             <Link
                                                 href={`/leads?leadId=${encodeURIComponent(lead.id)}`}
-                                                aria-label={`Open conversation for ${lead.name || lead.phone}`}
+                                                aria-label={`Open conversation for ${lead.name || displayPhone}`}
                                                 className="rounded text-violet-200 hover:text-violet-300 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                                             >
-                                                {lead.phone}
+                                                {displayPhone}
                                             </Link>
-                                        ) : (lead.phone || '—')}
+                                        ) : '—'}
                                     </td>
                                     <td className="px-4 py-4">
                                         <span className="inline-flex rounded-lg border border-violet-500/20 bg-violet-500/10 px-2.5 py-1 font-semibold text-violet-300 tabular-nums">
@@ -200,11 +206,13 @@ export default function CrmLeadsTable({
                         <span>Previous</span>
                     </button>
 
-                    {totalPages > 1 && (
-                        <span className="text-xs text-zinc-400 px-2">
-                            Page <span className="text-white font-medium">{currentPage}</span> of <span className="text-white font-medium">{totalPages}</span>
-                        </span>
-                    )}
+                    <span
+                        aria-live="polite"
+                        aria-label={`Page ${currentPage} of ${totalPages}`}
+                        className="text-xs text-zinc-400 font-medium tabular-nums whitespace-nowrap px-1.5"
+                    >
+                        {pageCounterLabel}
+                    </span>
 
                     <button
                         type="button"
