@@ -1,15 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Snowflake } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 
 /**
- * Create a pre-rendered 6-sided crystalline snowflake sprite on an offscreen canvas
- * so detailed snowflakes render smoothly at 60fps on both mobile and desktop.
+ * Pre-render a lightweight 6-sided crystalline snowflake sprite onto an offscreen canvas.
  */
-function createSnowflakeSprite(size, variant = 0) {
+function createSnowflakeSprite(size) {
   const sprite = document.createElement('canvas');
-  const pad = 6;
+  const pad = 2;
   const dim = size + pad * 2;
   sprite.width = dim;
   sprite.height = dim;
@@ -22,137 +20,143 @@ function createSnowflakeSprite(size, variant = 0) {
 
   sctx.save();
   sctx.translate(cx, cy);
-  sctx.strokeStyle = variant === 1 ? 'rgba(228, 236, 255, 0.95)' : 'rgba(255, 255, 255, 0.95)';
+  sctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
   sctx.lineCap = 'round';
-  sctx.shadowColor = 'rgba(196, 181, 253, 0.55)';
-  sctx.shadowBlur = 4;
 
   for (let arm = 0; arm < 6; arm += 1) {
     sctx.save();
     sctx.rotate((arm * Math.PI) / 3);
 
-    sctx.lineWidth = Math.max(1, size * 0.065);
+    sctx.lineWidth = Math.max(1, size * 0.07);
     sctx.beginPath();
     sctx.moveTo(0, 0);
     sctx.lineTo(0, -r);
     sctx.stroke();
 
-    const branch1 = r * 0.44;
-    const branch2 = r * 0.72;
-    const len1 = r * 0.28;
-    const len2 = r * 0.22;
+    const b1 = r * 0.45;
+    const b2 = r * 0.74;
+    const l1 = r * 0.28;
+    const l2 = r * 0.2;
 
     sctx.lineWidth = Math.max(0.8, size * 0.05);
     sctx.beginPath();
-    sctx.moveTo(0, -branch1);
-    sctx.lineTo(-len1 * 0.7, -branch1 - len1 * 0.7);
-    sctx.moveTo(0, -branch1);
-    sctx.lineTo(len1 * 0.7, -branch1 - len1 * 0.7);
+    sctx.moveTo(0, -b1);
+    sctx.lineTo(-l1 * 0.7, -b1 - l1 * 0.7);
+    sctx.moveTo(0, -b1);
+    sctx.lineTo(l1 * 0.7, -b1 - l1 * 0.7);
 
-    sctx.moveTo(0, -branch2);
-    sctx.lineTo(-len2 * 0.7, -branch2 - len2 * 0.7);
-    sctx.moveTo(0, -branch2);
-    sctx.lineTo(len2 * 0.7, -branch2 - len2 * 0.7);
+    sctx.moveTo(0, -b2);
+    sctx.lineTo(-l2 * 0.7, -b2 - l2 * 0.7);
+    sctx.moveTo(0, -b2);
+    sctx.lineTo(l2 * 0.7, -b2 - l2 * 0.7);
     sctx.stroke();
 
     sctx.restore();
   }
 
-  sctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-  sctx.beginPath();
-  sctx.arc(0, 0, Math.max(1, size * 0.07), 0, Math.PI * 2);
-  sctx.fill();
-
   sctx.restore();
+  return sprite;
+}
+
+/**
+ * Pre-render a soft radial bokeh dot sprite once to avoid per-frame gradient allocations.
+ */
+function createGlowSprite(radius) {
+  const sprite = document.createElement('canvas');
+  const dim = Math.ceil(radius * 4);
+  sprite.width = dim;
+  sprite.height = dim;
+  const sctx = sprite.getContext('2d');
+  if (!sctx) return sprite;
+
+  const c = dim / 2;
+  const grad = sctx.createRadialGradient(c, c, 0, c, c, c);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+  grad.addColorStop(0.5, 'rgba(226, 232, 255, 0.45)');
+  grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  sctx.fillStyle = grad;
+  sctx.beginPath();
+  sctx.arc(c, c, c, 0, Math.PI * 2);
+  sctx.fill();
   return sprite;
 }
 
 export default function FestiveSnowfall() {
   const canvasRef = useRef(null);
-  const [snowEnabled, setSnowEnabled] = useState(true);
 
   useEffect(() => {
-    if (!snowEnabled) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (motionQuery.matches) return;
-
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
     let animationFrameId = null;
-    let width = document.documentElement.clientWidth || window.innerWidth;
-    let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let width = window.innerWidth || document.documentElement.clientWidth || 375;
+    let height = window.innerHeight || 667;
+    // Use dpr=1 on mobile so high-DPI phones don't stall rendering huge canvases
+    const getDpr = (w) => (w < 768 ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    let dpr = getDpr(width);
 
-    const sprites = [
-      createSnowflakeSprite(18, 0),
-      createSnowflakeSprite(24, 1),
-      createSnowflakeSprite(30, 0),
-    ];
+    const crystalSprites = [createSnowflakeSprite(16), createSnowflakeSprite(22)];
+    const glowSprite = createGlowSprite(4);
 
     const resize = () => {
-      width = document.documentElement.clientWidth || window.innerWidth;
-      height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const nextW = window.innerWidth || document.documentElement.clientWidth || 375;
+      const nextH = window.innerHeight || 667;
+      // Ignore minor mobile address-bar height jitters (< 80px) unless width changed
+      if (nextW === width && Math.abs(nextH - height) < 80 && canvas.width > 0) {
+        return;
+      }
+      width = nextW;
+      height = nextH;
+      dpr = getDpr(width);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
     resize();
 
     const getCounts = (w) => ({
-      powder: w < 480 ? 36 : w < 768 ? 55 : w < 1024 ? 80 : 110,
-      crystals: w < 480 ? 12 : w < 768 ? 18 : w < 1024 ? 26 : 36,
+      powder: w < 640 ? 28 : w < 1024 ? 55 : 85,
+      crystals: w < 640 ? 10 : w < 1024 ? 20 : 30,
     });
 
-    const createFlake = (isCrystal, spawnAtTop = false) => {
-      const isSmallMobile = width < 480;
+    const resetFlake = (f, spawnAtTop) => {
+      const isMobile = width < 640;
+      f.x = Math.random() * width;
+      f.y = spawnAtTop ? -12 - Math.random() * 40 : Math.random() * height;
 
-      if (isCrystal) {
-        const size = isSmallMobile ? 8 + Math.random() * 9 : 10 + Math.random() * 14;
-        return {
-          kind: 'crystal',
-          spriteIdx: Math.floor(Math.random() * sprites.length),
-          x: Math.random() * width,
-          y: spawnAtTop ? -20 - Math.random() * height * 0.25 : Math.random() * height,
-          size,
-          speedY: 0.75 + Math.random() * 0.85,
-          windBias: (Math.random() - 0.35) * 0.3,
-          swayAmp: isSmallMobile ? 0.2 + Math.random() * 0.35 : 0.35 + Math.random() * 0.65,
-          swayFreq: 0.01 + Math.random() * 0.012,
-          phase: Math.random() * Math.PI * 2,
-          angle: Math.random() * Math.PI * 2,
-          spin: (Math.random() - 0.5) * 0.018,
-          opacity: 0.45 + Math.random() * 0.42,
-        };
+      if (f.kind === 'crystal') {
+        f.size = isMobile ? 9 + Math.random() * 7 : 10 + Math.random() * 12;
+        f.speedY = 0.75 + Math.random() * 0.75;
+        f.windBias = (Math.random() - 0.35) * 0.25;
+        f.swayAmp = isMobile ? 0.2 + Math.random() * 0.3 : 0.35 + Math.random() * 0.55;
+        f.swayFreq = 0.01 + Math.random() * 0.01;
+        f.phase = Math.random() * Math.PI * 2;
+        f.angle = Math.random() * Math.PI * 2;
+        f.spin = (Math.random() - 0.5) * 0.016;
+        f.opacity = 0.45 + Math.random() * 0.4;
+      } else {
+        f.isNear = Math.random() < 0.22;
+        f.radius = f.isNear ? 2.2 + Math.random() * 1.4 : 0.9 + Math.random() * 1.1;
+        f.speedY = f.isNear ? 1.05 + Math.random() * 0.65 : 0.45 + Math.random() * 0.55;
+        f.windBias = (Math.random() - 0.35) * 0.22;
+        f.swayAmp = isMobile ? 0.15 + Math.random() * 0.25 : 0.2 + Math.random() * 0.4;
+        f.swayFreq = 0.008 + Math.random() * 0.01;
+        f.phase = Math.random() * Math.PI * 2;
+        f.opacity = f.isNear ? 0.45 + Math.random() * 0.25 : 0.22 + Math.random() * 0.3;
       }
-
-      const isNear = Math.random() < 0.2;
-      return {
-        kind: 'powder',
-        x: Math.random() * width,
-        y: spawnAtTop ? -8 - Math.random() * height * 0.3 : Math.random() * height,
-        radius: isNear ? 1.8 + Math.random() * 1.2 : 0.8 + Math.random() * 1.1,
-        speedY: isNear ? 1.1 + Math.random() * 0.7 : 0.4 + Math.random() * 0.55,
-        windBias: (Math.random() - 0.35) * 0.25,
-        swayAmp: isSmallMobile ? 0.15 + Math.random() * 0.3 : 0.2 + Math.random() * 0.45,
-        swayFreq: 0.008 + Math.random() * 0.012,
-        phase: Math.random() * Math.PI * 2,
-        opacity: isNear ? 0.35 + Math.random() * 0.25 : 0.18 + Math.random() * 0.28,
-        isNear,
-      };
+      return f;
     };
 
     const counts = getCounts(width);
     let flakes = [
-      ...Array.from({ length: counts.powder }, () => createFlake(false, false)),
-      ...Array.from({ length: counts.crystals }, () => createFlake(true, false)),
+      ...Array.from({ length: counts.powder }, () => resetFlake({ kind: 'powder' }, false)),
+      ...Array.from({ length: counts.crystals }, (_, i) =>
+        resetFlake({ kind: 'crystal', spriteIdx: i % crystalSprites.length }, false)
+      ),
     ];
 
     const handleResize = () => {
@@ -160,16 +164,23 @@ export default function FestiveSnowfall() {
       const target = getCounts(width);
       const total = target.powder + target.crystals;
       if (flakes.length > total) {
-        flakes = flakes.slice(0, total);
+        flakes.length = total;
       } else {
         while (flakes.length < total) {
-          flakes.push(createFlake(flakes.length % 4 === 0, true));
+          const isCrystal = flakes.length % 4 === 0;
+          flakes.push(
+            resetFlake(
+              isCrystal
+                ? { kind: 'crystal', spriteIdx: flakes.length % crystalSprites.length }
+                : { kind: 'powder' },
+              true
+            )
+          );
         }
       }
     };
 
     window.addEventListener('resize', handleResize, { passive: true });
-    window.visualViewport?.addEventListener('resize', handleResize, { passive: true });
 
     let tick = 0;
     const render = () => {
@@ -181,20 +192,18 @@ export default function FestiveSnowfall() {
       tick += 1;
       ctx.clearRect(0, 0, width, height);
 
-      const globalGust = Math.sin(tick * 0.004) * 0.32;
+      const globalGust = Math.sin(tick * 0.004) * 0.28;
 
       for (let i = 0; i < flakes.length; i += 1) {
         const f = flakes[i];
         f.y += f.speedY;
         f.x += f.windBias + globalGust + Math.sin(tick * f.swayFreq + f.phase) * f.swayAmp;
 
-        if (f.x > width + 24) f.x = -24;
-        else if (f.x < -24) f.x = width + 24;
+        if (f.x > width + 20) f.x = -20;
+        else if (f.x < -20) f.x = width + 20;
 
-        if (f.y > height + 24) {
-          const replacement = createFlake(f.kind === 'crystal', true);
-          replacement.y = -18;
-          flakes[i] = replacement;
+        if (f.y > height + 20) {
+          resetFlake(f, true);
           continue;
         }
 
@@ -204,17 +213,13 @@ export default function FestiveSnowfall() {
           ctx.globalAlpha = f.opacity;
           ctx.translate(f.x, f.y);
           ctx.rotate(f.angle);
-          ctx.drawImage(sprites[f.spriteIdx], -f.size / 2, -f.size / 2, f.size, f.size);
+          ctx.drawImage(crystalSprites[f.spriteIdx], -f.size / 2, -f.size / 2, f.size, f.size);
           ctx.restore();
         } else if (f.isNear) {
-          const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius * 1.9);
-          grad.addColorStop(0, `rgba(255, 255, 255, ${f.opacity})`);
-          grad.addColorStop(0.55, `rgba(226, 232, 255, ${f.opacity * 0.45})`);
-          grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.radius * 1.9, 0, Math.PI * 2);
-          ctx.fill();
+          const d = f.radius * 3.2;
+          ctx.globalAlpha = f.opacity;
+          ctx.drawImage(glowSprite, f.x - d / 2, f.y - d / 2, d, d);
+          ctx.globalAlpha = 1;
         } else {
           ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
           ctx.beginPath();
@@ -231,33 +236,14 @@ export default function FestiveSnowfall() {
     return () => {
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
       window.removeEventListener('resize', handleResize);
-      window.visualViewport?.removeEventListener('resize', handleResize);
     };
-  }, [snowEnabled]);
+  }, []);
 
   return (
-    <>
-      {snowEnabled && (
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className="fixed inset-0 w-full h-full max-w-[100vw] overflow-hidden pointer-events-none z-30"
-        />
-      )}
-
-      <button
-        type="button"
-        onClick={() => setSnowEnabled((prev) => !prev)}
-        title={snowEnabled ? 'Pause snow' : 'Enable snow'}
-        aria-label={snowEnabled ? 'Pause snow' : 'Enable snow'}
-        className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-40 inline-flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-[#0e0c1a]/85 hover:bg-[#19152e] border border-white/15 text-[10px] sm:text-[11px] font-medium text-zinc-200 shadow-lg backdrop-blur-xl transition-all cursor-pointer"
-      >
-        <Snowflake
-          size={12}
-          className={snowEnabled ? 'text-sky-300 animate-spin [animation-duration:8s]' : 'text-zinc-500'}
-        />
-        <span>{snowEnabled ? 'Snow On' : 'Snow Off'}</span>
-      </button>
-    </>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="fixed inset-0 w-full h-full max-w-[100vw] overflow-hidden pointer-events-none z-[60]"
+    />
   );
 }
