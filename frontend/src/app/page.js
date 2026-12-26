@@ -1,6 +1,7 @@
 import dynamic from 'next/dynamic';
 import NavigationSection from '../components/LandingPageNew/NavigationSection/NavigationSection';
 import ModernSaaSBackground from '../components/LandingPageNew/ModernSaaSBackground/ModernSaaSBackground';
+import FestiveSnowfall from '../components/LandingPageNew/FestiveSnowfall/FestiveSnowfall';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 const HeroShowcaseSection = dynamic(
@@ -90,6 +91,7 @@ export default function LandingPage() {
   return (
     <main className="min-h-screen bg-[#0B0B0B] relative">
       <div className="fixed inset-0 opacity-[0.03] pointer-events-none z-0 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:32px_32px]" />
+      <FestiveSnowfall />
 
       <div className="relative z-10">
         <ErrorBoundary fallback={<div className="p-10 text-red-500 bg-black z-50 relative">Nav Error</div>}>
