@@ -1,249 +1,137 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 
-/**
- * Pre-render a lightweight 6-sided crystalline snowflake sprite onto an offscreen canvas.
- */
-function createSnowflakeSprite(size) {
-  const sprite = document.createElement('canvas');
-  const pad = 2;
-  const dim = size + pad * 2;
-  sprite.width = dim;
-  sprite.height = dim;
-  const sctx = sprite.getContext('2d');
-  if (!sctx) return sprite;
+// Deterministic flake specs so SSR/hydration is clean and zero random math runs per frame
+const SNOWFLAKES = [
+  // Mobile + Desktop flakes (22 lightweight GPU-composited layers)
+  { left: 3, size: 15, dur: 11, delay: -2, drift: 26, opacity: 0.85, crystal: true, mobile: true },
+  { left: 8, size: 5, dur: 9, delay: -6, drift: -18, opacity: 0.65, crystal: false, mobile: true },
+  { left: 13, size: 12, dur: 14, delay: -4, drift: 22, opacity: 0.75, crystal: true, mobile: true },
+  { left: 18, size: 4, dur: 8.5, delay: -1, drift: -14, opacity: 0.55, crystal: false, mobile: true },
+  { left: 23, size: 16, dur: 12.5, delay: -9, drift: 30, opacity: 0.88, crystal: true, mobile: true },
+  { left: 28, size: 6, dur: 10.5, delay: -3, drift: -20, opacity: 0.7, crystal: false, mobile: true },
+  { left: 33, size: 13, dur: 13.5, delay: -7, drift: 18, opacity: 0.78, crystal: true, mobile: true },
+  { left: 38, size: 4, dur: 9.5, delay: -5, drift: -16, opacity: 0.55, crystal: false, mobile: true },
+  { left: 43, size: 17, dur: 11.5, delay: -10, drift: 24, opacity: 0.9, crystal: true, mobile: true },
+  { left: 48, size: 5, dur: 8, delay: -2.5, drift: -22, opacity: 0.65, crystal: false, mobile: true },
+  { left: 53, size: 14, dur: 13, delay: -8, drift: 28, opacity: 0.82, crystal: true, mobile: true },
+  { left: 58, size: 4, dur: 10, delay: -4.5, drift: -15, opacity: 0.58, crystal: false, mobile: true },
+  { left: 63, size: 16, dur: 12, delay: -6.5, drift: 20, opacity: 0.86, crystal: true, mobile: true },
+  { left: 68, size: 6, dur: 9.2, delay: -1.5, drift: -24, opacity: 0.68, crystal: false, mobile: true },
+  { left: 73, size: 12, dur: 14.5, delay: -11, drift: 26, opacity: 0.76, crystal: true, mobile: true },
+  { left: 78, size: 5, dur: 8.8, delay: -3.5, drift: -18, opacity: 0.6, crystal: false, mobile: true },
+  { left: 83, size: 15, dur: 11.8, delay: -7.5, drift: 22, opacity: 0.85, crystal: true, mobile: true },
+  { left: 88, size: 4, dur: 9.8, delay: -5.5, drift: -14, opacity: 0.55, crystal: false, mobile: true },
+  { left: 93, size: 14, dur: 13.2, delay: -9.5, drift: 20, opacity: 0.8, crystal: true, mobile: true },
+  { left: 97, size: 5, dur: 10.2, delay: -2.2, drift: -20, opacity: 0.65, crystal: false, mobile: true },
+  { left: 26, size: 11, dur: 15, delay: -12, drift: -16, opacity: 0.72, crystal: true, mobile: true },
+  { left: 71, size: 11, dur: 14.2, delay: -10.5, drift: 16, opacity: 0.72, crystal: true, mobile: true },
 
-  const cx = dim / 2;
-  const cy = dim / 2;
-  const r = size / 2;
+  // Additional Desktop-only flakes (hidden on < 640px for maximum mobile speed)
+  { left: 5, size: 18, dur: 12.2, delay: -4.2, drift: 28, opacity: 0.88, crystal: true, mobile: false },
+  { left: 11, size: 5, dur: 9.6, delay: -7.1, drift: -16, opacity: 0.62, crystal: false, mobile: false },
+  { left: 16, size: 13, dur: 14.8, delay: -1.8, drift: 24, opacity: 0.75, crystal: true, mobile: false },
+  { left: 21, size: 4, dur: 8.9, delay: -5.3, drift: -20, opacity: 0.55, crystal: false, mobile: false },
+  { left: 31, size: 17, dur: 11.4, delay: -8.6, drift: 22, opacity: 0.86, crystal: true, mobile: false },
+  { left: 36, size: 6, dur: 10.4, delay: -2.9, drift: -18, opacity: 0.68, crystal: false, mobile: false },
+  { left: 41, size: 14, dur: 13.8, delay: -6.4, drift: 26, opacity: 0.8, crystal: true, mobile: false },
+  { left: 46, size: 4, dur: 9.1, delay: -10.2, drift: -14, opacity: 0.54, crystal: false, mobile: false },
+  { left: 55, size: 19, dur: 12.6, delay: -3.7, drift: 30, opacity: 0.9, crystal: true, mobile: false },
+  { left: 61, size: 5, dur: 8.7, delay: -7.9, drift: -22, opacity: 0.64, crystal: false, mobile: false },
+  { left: 66, size: 13, dur: 14.1, delay: -1.2, drift: 18, opacity: 0.76, crystal: true, mobile: false },
+  { left: 76, size: 6, dur: 10.9, delay: -9.1, drift: -20, opacity: 0.66, crystal: false, mobile: false },
+  { left: 81, size: 17, dur: 11.9, delay: -5.8, drift: 25, opacity: 0.85, crystal: true, mobile: false },
+  { left: 86, size: 4, dur: 9.4, delay: -2.4, drift: -16, opacity: 0.56, crystal: false, mobile: false },
+  { left: 91, size: 15, dur: 13.4, delay: -8.1, drift: 20, opacity: 0.82, crystal: true, mobile: false },
+  { left: 95, size: 5, dur: 10.1, delay: -4.9, drift: -18, opacity: 0.62, crystal: false, mobile: false },
+];
 
-  sctx.save();
-  sctx.translate(cx, cy);
-  sctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-  sctx.lineCap = 'round';
-
-  for (let arm = 0; arm < 6; arm += 1) {
-    sctx.save();
-    sctx.rotate((arm * Math.PI) / 3);
-
-    sctx.lineWidth = Math.max(1, size * 0.07);
-    sctx.beginPath();
-    sctx.moveTo(0, 0);
-    sctx.lineTo(0, -r);
-    sctx.stroke();
-
-    const b1 = r * 0.45;
-    const b2 = r * 0.74;
-    const l1 = r * 0.28;
-    const l2 = r * 0.2;
-
-    sctx.lineWidth = Math.max(0.8, size * 0.05);
-    sctx.beginPath();
-    sctx.moveTo(0, -b1);
-    sctx.lineTo(-l1 * 0.7, -b1 - l1 * 0.7);
-    sctx.moveTo(0, -b1);
-    sctx.lineTo(l1 * 0.7, -b1 - l1 * 0.7);
-
-    sctx.moveTo(0, -b2);
-    sctx.lineTo(-l2 * 0.7, -b2 - l2 * 0.7);
-    sctx.moveTo(0, -b2);
-    sctx.lineTo(l2 * 0.7, -b2 - l2 * 0.7);
-    sctx.stroke();
-
-    sctx.restore();
-  }
-
-  sctx.restore();
-  return sprite;
-}
-
-/**
- * Pre-render a soft radial bokeh dot sprite once to avoid per-frame gradient allocations.
- */
-function createGlowSprite(radius) {
-  const sprite = document.createElement('canvas');
-  const dim = Math.ceil(radius * 4);
-  sprite.width = dim;
-  sprite.height = dim;
-  const sctx = sprite.getContext('2d');
-  if (!sctx) return sprite;
-
-  const c = dim / 2;
-  const grad = sctx.createRadialGradient(c, c, 0, c, c, c);
-  grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-  grad.addColorStop(0.5, 'rgba(226, 232, 255, 0.45)');
-  grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  sctx.fillStyle = grad;
-  sctx.beginPath();
-  sctx.arc(c, c, c, 0, Math.PI * 2);
-  sctx.fill();
-  return sprite;
+function SnowflakeSvg({ size }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="drop-shadow-[0_0_4px_rgba(255,255,255,0.65)]"
+    >
+      <path
+        d="M12 2V22M2 12H22M4.93 4.93L19.07 19.07M19.07 4.93L4.93 19.07"
+        stroke="white"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9.5 4.5L12 7L14.5 4.5M9.5 19.5L12 17L14.5 19.5M4.5 9.5L7 12L4.5 14.5M19.5 9.5L17 12L19.5 14.5"
+        stroke="white"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 export default function FestiveSnowfall() {
-  const canvasRef = useRef(null);
+  // Defer mount slightly so critical above-the-fold content & hydration finish first
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d', { alpha: true });
-    if (!ctx) return;
-
-    let animationFrameId = null;
-    let width = window.innerWidth || document.documentElement.clientWidth || 375;
-    let height = window.innerHeight || 667;
-    // Use dpr=1 on mobile so high-DPI phones don't stall rendering huge canvases
-    const getDpr = (w) => (w < 768 ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
-    let dpr = getDpr(width);
-
-    const crystalSprites = [createSnowflakeSprite(16), createSnowflakeSprite(22)];
-    const glowSprite = createGlowSprite(4);
-
-    const resize = () => {
-      const nextW = window.innerWidth || document.documentElement.clientWidth || 375;
-      const nextH = window.innerHeight || 667;
-      // Ignore minor mobile address-bar height jitters (< 80px) unless width changed
-      if (nextW === width && Math.abs(nextH - height) < 80 && canvas.width > 0) {
-        return;
-      }
-      width = nextW;
-      height = nextH;
-      dpr = getDpr(width);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    resize();
-
-    const getCounts = (w) => ({
-      powder: w < 640 ? 28 : w < 1024 ? 55 : 85,
-      crystals: w < 640 ? 10 : w < 1024 ? 20 : 30,
-    });
-
-    const resetFlake = (f, spawnAtTop) => {
-      const isMobile = width < 640;
-      f.x = Math.random() * width;
-      f.y = spawnAtTop ? -12 - Math.random() * 40 : Math.random() * height;
-
-      if (f.kind === 'crystal') {
-        f.size = isMobile ? 9 + Math.random() * 7 : 10 + Math.random() * 12;
-        f.speedY = 0.75 + Math.random() * 0.75;
-        f.windBias = (Math.random() - 0.35) * 0.25;
-        f.swayAmp = isMobile ? 0.2 + Math.random() * 0.3 : 0.35 + Math.random() * 0.55;
-        f.swayFreq = 0.01 + Math.random() * 0.01;
-        f.phase = Math.random() * Math.PI * 2;
-        f.angle = Math.random() * Math.PI * 2;
-        f.spin = (Math.random() - 0.5) * 0.016;
-        f.opacity = 0.45 + Math.random() * 0.4;
-      } else {
-        f.isNear = Math.random() < 0.22;
-        f.radius = f.isNear ? 2.2 + Math.random() * 1.4 : 0.9 + Math.random() * 1.1;
-        f.speedY = f.isNear ? 1.05 + Math.random() * 0.65 : 0.45 + Math.random() * 0.55;
-        f.windBias = (Math.random() - 0.35) * 0.22;
-        f.swayAmp = isMobile ? 0.15 + Math.random() * 0.25 : 0.2 + Math.random() * 0.4;
-        f.swayFreq = 0.008 + Math.random() * 0.01;
-        f.phase = Math.random() * Math.PI * 2;
-        f.opacity = f.isNear ? 0.45 + Math.random() * 0.25 : 0.22 + Math.random() * 0.3;
-      }
-      return f;
-    };
-
-    const counts = getCounts(width);
-    let flakes = [
-      ...Array.from({ length: counts.powder }, () => resetFlake({ kind: 'powder' }, false)),
-      ...Array.from({ length: counts.crystals }, (_, i) =>
-        resetFlake({ kind: 'crystal', spriteIdx: i % crystalSprites.length }, false)
-      ),
-    ];
-
-    const handleResize = () => {
-      resize();
-      const target = getCounts(width);
-      const total = target.powder + target.crystals;
-      if (flakes.length > total) {
-        flakes.length = total;
-      } else {
-        while (flakes.length < total) {
-          const isCrystal = flakes.length % 4 === 0;
-          flakes.push(
-            resetFlake(
-              isCrystal
-                ? { kind: 'crystal', spriteIdx: flakes.length % crystalSprites.length }
-                : { kind: 'powder' },
-              true
-            )
-          );
-        }
-      }
-    };
-
-    window.addEventListener('resize', handleResize, { passive: true });
-
-    let tick = 0;
-    const render = () => {
-      if (document.hidden) {
-        animationFrameId = requestAnimationFrame(render);
-        return;
-      }
-
-      tick += 1;
-      ctx.clearRect(0, 0, width, height);
-
-      const globalGust = Math.sin(tick * 0.004) * 0.28;
-
-      for (let i = 0; i < flakes.length; i += 1) {
-        const f = flakes[i];
-        f.y += f.speedY;
-        f.x += f.windBias + globalGust + Math.sin(tick * f.swayFreq + f.phase) * f.swayAmp;
-
-        if (f.x > width + 20) f.x = -20;
-        else if (f.x < -20) f.x = width + 20;
-
-        if (f.y > height + 20) {
-          resetFlake(f, true);
-          continue;
-        }
-
-        if (f.kind === 'crystal') {
-          f.angle += f.spin;
-          ctx.save();
-          ctx.globalAlpha = f.opacity;
-          ctx.translate(f.x, f.y);
-          ctx.rotate(f.angle);
-          ctx.drawImage(crystalSprites[f.spriteIdx], -f.size / 2, -f.size / 2, f.size, f.size);
-          ctx.restore();
-        } else if (f.isNear) {
-          const d = f.radius * 3.2;
-          ctx.globalAlpha = f.opacity;
-          ctx.drawImage(glowSprite, f.x - d / 2, f.y - d / 2, d, d);
-          ctx.globalAlpha = 1;
-        } else {
-          ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      animationFrameId = requestAnimationFrame(render);
-    };
-
-    animationFrameId = requestAnimationFrame(render);
-
-    return () => {
-      if (animationFrameId) cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', handleResize);
-    };
+    const id = setTimeout(() => setReady(true), 120);
+    return () => clearTimeout(id);
   }, []);
 
+  if (!ready) return null;
+
   return (
-    <canvas
-      ref={canvasRef}
+    <div
       aria-hidden="true"
-      className="fixed inset-0 w-full h-full max-w-[100vw] overflow-hidden pointer-events-none z-[60]"
-    />
+      className="fixed inset-0 w-full h-full max-w-[100vw] overflow-hidden pointer-events-none z-30 select-none"
+    >
+      {SNOWFLAKES.map((flake, idx) => (
+        <span
+          key={idx}
+          className={`orbion-snow-flake ${flake.mobile ? 'block' : 'hidden sm:block'}`}
+          style={{
+            left: `${flake.left}%`,
+            opacity: flake.opacity,
+            '--snow-dur': `${flake.dur}s`,
+            '--snow-delay': `${flake.delay}s`,
+            '--snow-drift': `${flake.drift}px`,
+          }}
+        >
+          {flake.crystal ? (
+            <SnowflakeSvg size={flake.size} />
+          ) : (
+            <span
+              className="block rounded-full bg-white shadow-[0_0_6px_rgba(255,255,255,0.75)]"
+              style={{ width: `${flake.size}px`, height: `${flake.size}px` }}
+            />
+          )}
+        </span>
+      ))}
+
+      <style jsx>{`
+        .orbion-snow-flake {
+          position: absolute;
+          top: -32px;
+          will-change: transform;
+          animation: orbionSnowFall var(--snow-dur, 12s) linear var(--snow-delay, 0s) infinite;
+        }
+        @keyframes orbionSnowFall {
+          0% {
+            transform: translate3d(0, -5vh, 0) rotate(0deg);
+          }
+          50% {
+            transform: translate3d(var(--snow-drift, 20px), 52vh, 0) rotate(180deg);
+          }
+          100% {
+            transform: translate3d(0, 108vh, 0) rotate(360deg);
+          }
+        }
+      `}</style>
+    </div>
   );
 }
